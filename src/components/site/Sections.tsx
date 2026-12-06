@@ -2,7 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cart } from "@/lib/cart";
 import { CURRENCY, DROP_ACTIVE, ORDERING_ENABLED, INSTAGRAM_URL, WHATSAPP_CHANNEL_URL } from "@/config";
-import { instaGallery, visibleDrops, customSections, banners, resolveImage, sectionAnchor, bundles, getProduct, products, sortByCategory, onSale, finalPrice, backImage, coverColor, stockFor, type Product, type BannerPlacement, type BannerSize } from "@/data/products";
+import { instaGallery, visibleDrops, customSections, sectionHeaders, useCatalogVersion, banners, resolveImage, sectionAnchor, bundles, getProduct, products, sortByCategory, onSale, finalPrice, backImage, coverColor, stockFor, type Product, type BannerPlacement, type BannerSize } from "@/data/products";
 import { DropsCarousel } from "./DropsCarousel";
 import { RatingStars } from "./RatingStars";
 import { FavoriteButton } from "./FavoriteButton";
@@ -185,11 +185,13 @@ export function CrewBanner({ placement = "after-drops" }: { placement?: BannerPl
 }
 
 export function SinglesSection() {
+  useCatalogVersion();
+  const header = sectionHeaders.singles;
   const items = products.filter((p) => p.type === "single");
   return (
     <section id="singles" className={wrap}>
       <FadeUp>
-        <SectionHead eyebrow="Everyday" title="Singles" sub="Hoodies, T-shirts and caps for every day." link="singles" />
+        <SectionHead eyebrow={header.eyebrow} title={header.title} sub={header.description} link="singles" />
         {items.length > 0 ? (
           <div className={grid}>{sortByCategory(items).map((p) => <ProductCard key={p.id} p={p} />)}</div>
         ) : (
@@ -201,11 +203,13 @@ export function SinglesSection() {
 }
 
 export function BundlesSection() {
+  useCatalogVersion();
+  const header = sectionHeaders.bundles;
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section id="fit" className={wrap}>
       <FadeUp>
-        <SectionHead eyebrow="Bundles" title="Get the Fit" sub="Pieces that go together, for less." />
+        <SectionHead eyebrow={header.eyebrow} title={header.title} sub={header.description} />
         <div className="grid gap-5 md:grid-cols-3">
           {bundles.map((b) => {
             const items = b.productIds.map(getProduct).filter(Boolean) as Product[];

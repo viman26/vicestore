@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Fix banner upload staging, validation and persistent failure feedback
+- [ ] Add saved admin controls for Singles and Bundles headings
+- [ ] Verify banner and heading changes (live admin verification requires an admin session)
+
 - [x] Confirm official social links and remove Our Story everywhere
 - [x] Seamless right-to-left announcement ticker
 - [x] Add light/dark switch and verify both versions

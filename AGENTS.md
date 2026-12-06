@@ -17,6 +17,8 @@
 - Use Embla for the centered Drops carousel, with content sourced from the existing drops data and presentation in semantic global CSS; this keeps swipe physics, looping, and desktop navigation consistent without duplicating catalog content.
 - All store data and store sign-in (products, orders, profiles, favourites, admin) go through src/lib/store-client.ts, which targets the owner's original database; the Cloud instance holds none of the store tables or accounts.
 - Dashboard-managed drops and custom homepage sections are JSON values in store_settings (drops_json, sections_json), loaded by loadCatalog; avoids schema changes on the owner-managed database.
+- Built-in section headings use section_headers_json with defaults in src/data/section-headers.ts; preserves editable copy without schema changes.
+- Banner uploads use src/lib/banner-upload.ts and stage only uploaded images with valid display links; preserves per-file failures and requires explicit Save before publishing.
 - Product ratings live in product_ratings (one row per user+product, RLS own-write); loaded once client-side and shared by all star widgets.
 
 - Admin payment receipts gallery (ReceiptsTab) reads receipts from orders.items (kind "receipt"); access relies on orders RLS (admin-only read), never a client check alone.

@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/store-client";
 import { storeClient } from "@/lib/store-client";
 import { BANNER_PLACEMENTS, dropClosed, loadCatalog, resolveImage, toBanner, type Banner, type BannerPlacement, type BannerSize, type CustomSection, type Drop, BUILTIN_SECTIONS } from "@/data/products";
+import { parseSectionHeaders, type SectionHeaderId, type SectionHeader, type SectionHeaders } from "@/data/section-headers";
+import { uploadBannerFiles } from "@/lib/banner-upload";
+import { Button } from "@/components/ui/button";
 
 const input = "h-11 w-full border border-border bg-background px-3 text-sm outline-none focus:border-primary";
 const label = "nav-link mb-1 block";
@@ -143,15 +146,18 @@ export function SectionsTab() {
   const [hidden, setHidden] = useState<string[]>([]);
   const [savedList, setSavedList] = useState<CustomSection[]>([]);
   const [savedHidden, setSavedHidden] = useState<string[]>([]);
+  const [headers, setHeaders] = useState<SectionHeaders>(() => parseSectionHeaders(null));
+  const [savedHeaders, setSavedHeaders] = useState<SectionHeaders>(() => parseSectionHeaders(null));
   const [moves, setMoves] = useState<Record<string, string | null>>({});
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     readSetting<CustomSection[]>("sections_json", []).then((d) => { setList(d); setSavedList(d); });
     readSetting<string[]>("hidden_sections_json", []).then((d) => { setHidden(d); setSavedHidden(d); });
+    readSetting<unknown>("section_headers_json", null).then((d) => { const parsed = parseSectionHeaders(d); setHeaders(parsed); setSavedHeaders(parsed); });
   }, []);
   const toggleHidden = (id: string) => { setMsg(""); setHidden(hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id]); };
   if (!list) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  const dirty = JSON.stringify(list) !== JSON.stringify(savedList) || JSON.stringify(hidden) !== JSON.stringify(savedHidden) || Object.keys(moves).length > 0;
+  const dirty = JSON.stringify(list) !== JSON.stringify(savedList) || JSON.stringify(hidden) !== JSON.stringify(savedHidden) || JSON.stringify(headers) !== JSON.stringify(savedHeaders) || Object.keys(moves).length > 0;
   const sectionOf = (p: P) => (p.id in moves ? moves[p.id] : p.type.startsWith("section:") ? p.type.slice(8) : null);
   const save = (next: CustomSection[]) => { setMsg(""); setList(next); };
   const commit = async () => {
@@ -159,10 +165,14 @@ export function SectionsTab() {
     for (const [id, sec] of Object.entries(moves)) { const p = rows.find((r) => r.id === id); if (p) await assign(p, !!sec, sec ? { section: sec } : {}); }
     const e1 = await writeSetting("hidden_sections_json", hidden);
     const e2 = await writeSetting("sections_json", list);
-    if (!e1 && !e2) { setSavedList(list); setSavedHidden(hidden); setMoves({}); await load(); }
-    setMsg(e1 || e2 || "Saved."); setBusy(false);
+    const e3 = await writeSetting("section_headers_json", headers);
+    if (!e1 && !e2 && !e3) { setSavedList(list); setSavedHidden(hidden); setSavedHeaders(headers); setMoves({}); await load(); }
+    setMsg(e1 || e2 || e3 || "Saved."); setBusy(false);
   };
-  const discard = () => { setList(savedList); setHidden(savedHidden); setMoves({}); setMsg("Changes discarded."); };
+  const discard = () => { setList(savedList); setHidden(savedHidden); setHeaders(savedHeaders); setMoves({}); setMsg("Changes discarded."); };
+  const updateHeader = (id: SectionHeaderId, field: keyof SectionHeader, value: string) => {
+    setMsg(""); setHeaders((current) => ({ ...current, [id]: { ...current[id], [field]: value } }));
+  };
   const move = (i: number, d: number) => { const n = [...list]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j]!, n[i]!]; save(n); };
   const upd = (i: number, patch: Partial<CustomSection>) => { setMsg(""); setList(list.map((x, j) => (j === i ? { ...x, ...patch } : x))); };
 
@@ -180,6 +190,17 @@ export function SectionsTab() {
           ))}
         </div>
       </div>
+      <fieldset disabled={busy} className="space-y-5 border-y border-border py-5">
+        <legend className="nav-link">Built-in section headings</legend>
+        {(["singles", "bundles"] as const).map((id) => (
+          <div key={id} className="grid gap-3 md:grid-cols-2">
+            <h3 className="font-medium md:col-span-2">{id === "singles" ? "Singles" : "Bundles"}</h3>
+            <div><label htmlFor={`${id}-eyebrow`} className={label}>Small top label</label><input id={`${id}-eyebrow`} className={input} value={headers[id].eyebrow} onChange={(e) => updateHeader(id, "eyebrow", e.target.value)} /></div>
+            <div><label htmlFor={`${id}-title`} className={label}>Title</label><input id={`${id}-title`} className={input} value={headers[id].title} onChange={(e) => updateHeader(id, "title", e.target.value)} /></div>
+            <div className="md:col-span-2"><label htmlFor={`${id}-description`} className={label}>Description</label><textarea id={`${id}-description`} className={`${input} h-auto min-h-20 py-2`} value={headers[id].description} onChange={(e) => updateHeader(id, "description", e.target.value)} /></div>
+          </div>
+        ))}
+      </fieldset>
       <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); const v = name.trim(); if (!v || list.some((s) => s.name === v)) return; save([...list, { name: v, showInNav: true }]); setName(""); }}>
         <input className={input} value={name} placeholder="Section name, e.g. Summer Picks" onChange={(e) => setName(e.target.value)} />
         <button className="btn btn-primary h-11 shrink-0">+ Add section</button>
@@ -206,11 +227,11 @@ export function SectionsTab() {
         </details>
       ))}
       {msg && <p className="text-sm text-primary">{msg}</p>}
-      {dirty && (
+      {(
         <div className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
-          <span className="flex-1 text-xs text-muted-foreground">You have unsaved changes.</span>
-          <button type="button" disabled={busy} className="btn btn-ghost" onClick={discard}>Discard</button>
-          <button type="button" disabled={busy} className="btn btn-primary" onClick={commit}>{busy ? "Saving…" : "Save changes"}</button>
+          <span className="flex-1 text-xs text-muted-foreground">{dirty ? "You have unsaved changes." : "All changes saved."}</span>
+          <Button type="button" variant="ghost" disabled={busy || !dirty} onClick={discard}>Discard</Button>
+          <Button type="button" disabled={busy || !dirty} onClick={commit}>{busy ? "Saving…" : "Save changes"}</Button>
         </div>
       )}
     </div>
@@ -219,45 +240,65 @@ export function SectionsTab() {
 
 export function BannersTab() {
   const [list, setList] = useState<Banner[] | null>(null);
+  const [saved, setSaved] = useState<Banner[]>([]);
   const [msg, setMsg] = useState("");
+  const [errors, setErrors] = useState<string[]>([]);
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
-  useEffect(() => {
-    storeClient.from("store_settings").select("value").eq("key", "banners_json").maybeSingle().then(({ data }) => {
+  const load = async () => {
+    setLoadError("");
+    try {
+      const { data, error } = await storeClient.from("store_settings").select("value").eq("key", "banners_json").maybeSingle();
+      if (error) throw error;
       const def = [toBanner("asset:crew")];
-      try { setList(data?.value != null ? (JSON.parse(data.value) as (string | Banner)[]).map(toBanner) : def); } catch { setList(def); }
-    });
-  }, []);
+      const next = data?.value != null ? (JSON.parse(data.value) as (string | Banner)[]).map(toBanner) : def;
+      setList(next); setSaved(next);
+    } catch (error) { setLoadError(`Unable to load banners: ${error instanceof Error ? error.message : (error as { message?: string })?.message ?? "please try again"}`); }
+  };
+  useEffect(() => { void load(); }, []);
+  if (loadError) return <div className="space-y-3"><p role="alert" className="text-sm text-destructive">{loadError}</p><Button variant="outline" onClick={() => void load()}>Retry</Button></div>;
   if (!list) return <p className="text-sm text-muted-foreground">Loading…</p>;
   // Changes are staged locally; the website only updates when "Save changes" is pressed.
   const stage = (next: Banner[]) => { setList(next); setDirty(true); setMsg(""); };
   const upd = (i: number, patch: Partial<Banner>) => stage(list.map((b, j) => (j === i ? { ...b, ...patch } : b)));
-  const save = async () => { setBusy(true); const err = await writeSetting("banners_json", list); setMsg(err || "Saved — website updated."); if (!err) setDirty(false); setBusy(false); };
+  const save = async () => {
+    setBusy(true); setMsg("");
+    try {
+      const { data, error } = await storeClient.from("store_settings").upsert({ key: "banners_json", value: JSON.stringify(list), updated_at: new Date().toISOString() }).select("value").single();
+      if (error) throw error;
+      if (data?.value !== JSON.stringify(list)) throw new Error("The saved photos could not be confirmed. Please try again.");
+      setSaved(list); setDirty(false); await loadCatalog(true); setMsg("Saved — website updated.");
+    } catch (error) { setErrors((current) => [...current, `Save failed: ${error instanceof Error ? error.message : (error as { message?: string })?.message ?? "please try again"}`]); }
+    finally { setBusy(false); }
+  };
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
-    setBusy(true);
-    const added: Banner[] = [];
-    for (const f of Array.from(files)) {
-      const path = `banners/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${f.name.split(".").pop()}`;
-      const up = await supabase.storage.from("product-images").upload(path, f, { contentType: f.type });
-      if (up.error) { setMsg(up.error.message); continue; }
-      const { data } = await supabase.storage.from("product-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-      if (data?.signedUrl) added.push({ src: data.signedUrl, placement: "after-drops", titleSize: "l" });
-    }
-    setBusy(false);
-    stage([...list, ...added]);
+    const selected = Array.from(files);
+    setBusy(true); setErrors([]); setMsg("");
+    try {
+      const result = await uploadBannerFiles(selected, supabase.storage.from("product-images"));
+      if (result.added.length) {
+        setList((current) => [...(current ?? []), ...result.added]); setDirty(true);
+        setMsg(`${result.added.length} photo${result.added.length === 1 ? "" : "s"} uploaded — press Save changes to show on the website.`);
+      }
+      setErrors(result.errors);
+    } catch (error) { setErrors([error instanceof Error ? error.message : "Upload failed. Please try again."]); }
+    finally { setBusy(false); }
   };
   const move = (i: number, d: number) => { const n = [...list]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j]!, n[i]!]; stage(n); };
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">Full-width photos on the homepage. Choose where each one appears and add a title and text over it. Photos in the same spot slide every 5 seconds.</p>
       <div className="flex flex-wrap items-center gap-3">
-        <label className="btn btn-ghost inline-flex cursor-pointer">{busy ? "Uploading…" : "+ Add photos"}<input type="file" accept="image/*" multiple className="hidden" disabled={busy} onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} /></label>
-        <button className="btn btn-primary disabled:opacity-50" disabled={busy || !dirty} onClick={save}>Save changes</button>
+        <label className="btn btn-ghost inline-flex cursor-pointer">{busy ? "Please wait…" : "+ Add photos"}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" aria-label="Add banner photos" multiple className="hidden" disabled={busy} onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} /></label>
+        <Button disabled={busy || !dirty} onClick={save}>Save changes</Button>
+        <Button variant="ghost" disabled={busy || !dirty} onClick={() => { setList(saved); setDirty(false); setMsg("Changes discarded."); }}>Discard</Button>
         {dirty && <span className="text-xs text-primary">Unsaved changes</span>}
       </div>
       {list.length === 0 && <p className="text-sm text-muted-foreground">No banners — none will show on the website after you save.</p>}
-      <div className="grid gap-3 md:grid-cols-2">
+      {errors.length > 0 && <div role="alert" className="space-y-1 text-sm text-destructive">{errors.map((error, index) => <p key={index}>{error}</p>)}</div>}
+      <fieldset disabled={busy} className="grid min-w-0 gap-3 md:grid-cols-2">
         {list.map((b, i) => (
           <div key={b.src + i} className="glass min-w-0 border border-border p-3">
             <div className="relative">
@@ -286,14 +327,14 @@ export function BannersTab() {
               <div><label className={label}>Text under the title</label><input className={input} value={b.subtitle ?? ""} placeholder="e.g. Do what you need to get what you want." onChange={(e) => upd(i, { subtitle: e.target.value })} /></div>
             </div>
             <div className="mt-3 flex gap-2">
-              <button className="btn btn-ghost h-8 px-2 text-[10px]" onClick={() => move(i, -1)}>↑</button>
-              <button className="btn btn-ghost h-8 px-2 text-[10px]" onClick={() => move(i, 1)}>↓</button>
-              <button className="btn btn-ghost ml-auto h-8 px-3 text-[10px]" onClick={() => stage(list.filter((_, j) => j !== i))}>Remove</button>
+              <Button variant="ghost" size="icon" title="Move photo up" aria-label="Move photo up" disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
+              <Button variant="ghost" size="icon" title="Move photo down" aria-label="Move photo down" disabled={i === list.length - 1} onClick={() => move(i, 1)}>↓</Button>
+              <Button variant="ghost" size="sm" className="ml-auto" onClick={() => stage(list.filter((_, j) => j !== i))}>Remove</Button>
             </div>
           </div>
         ))}
-      </div>
-      {msg && <p className="text-sm text-primary">{msg}</p>}
+      </fieldset>
+      {msg && <p role="status" className="text-sm text-primary">{msg}</p>}
     </div>
   );
 }

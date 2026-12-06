@@ -6,6 +6,7 @@ import lastDance from "@/assets/p-lastdance.jpg";
 import hoodieMidnight from "@/assets/p-hoodie-midnight.jpg";
 import hoodieScript from "@/assets/p-hoodie-script.jpg";
 import crewBanner from "@/assets/vice-crew-banner.jpg";
+import { parseSectionHeaders } from "./section-headers";
 
 /** A color option. Optional photos replace the main photos when picked; optional per-size stock overrides the design's stock. */
 export type Color = { name: string; hex: string; images?: string[] | undefined; sizeStock?: Record<string, number> | undefined; soldOut?: boolean | undefined; cover?: boolean | undefined };
@@ -91,6 +92,7 @@ export const BUILTIN_SECTIONS = [
 export const hiddenSections: string[] = [];
 export const sectionHidden = (id: string) => hiddenSections.includes(id);
 export const customSections: CustomSection[] = [];
+export const sectionHeaders = parseSectionHeaders(null);
 /** Dashboard-managed top menu links (store_settings.nav_links_json). href "#anchor" = homepage section, "/path" = page, or full URL. Empty = default menu. */
 export type NavLinkCfg = { label: string; href: string; hidden?: boolean };
 export const navLinks: NavLinkCfg[] = [];
@@ -163,11 +165,12 @@ export function loadCatalog(force = false): Promise<void> {
     const [pr, br, st] = await Promise.all([
       supabase.from("products").select("*").order("sort").order("created_at"),
       supabase.from("bundles").select("*").order("sort").order("created_at"),
-      storeClient.from("store_settings").select("key,value").in("key", ["drops_json", "sections_json", "banners_json", "instagram_json", "category_order_json", "hidden_sections_json", "bundle_covers_json", "nav_links_json"]),
+      storeClient.from("store_settings").select("key,value").in("key", ["drops_json", "sections_json", "section_headers_json", "banners_json", "instagram_json", "category_order_json", "hidden_sections_json", "bundle_covers_json", "nav_links_json"]),
     ]);
     const m = Object.fromEntries((st.data ?? []).map((r) => [r.key, r.value]));
     try { if (m["drops_json"]) drops.splice(0, drops.length, ...(JSON.parse(m["drops_json"]) as Drop[]).map((d) => ({ ...d, cover: resolveImage(d.cover) }))); } catch { /* keep samples */ }
     try { if (m["sections_json"]) customSections.splice(0, customSections.length, ...(JSON.parse(m["sections_json"]) as CustomSection[])); } catch { /* ignore */ }
+    try { Object.assign(sectionHeaders, parseSectionHeaders(m["section_headers_json"] ? JSON.parse(m["section_headers_json"]) : null)); } catch { /* retain last valid headings */ }
     try { if (m["banners_json"] != null) banners.splice(0, banners.length, ...(JSON.parse(m["banners_json"]) as (string | Banner)[]).map(toBanner)); } catch { /* ignore */ }
     try { if (m["instagram_json"]) Object.assign(instaGallery, JSON.parse(m["instagram_json"])); } catch { /* ignore */ }
     try { if (m["category_order_json"]) categoryOrder.splice(0, categoryOrder.length, ...(JSON.parse(m["category_order_json"]) as string[])); } catch { /* ignore */ }
