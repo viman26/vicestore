@@ -26,7 +26,8 @@ vi.mock("@/lib/store-client", () => {
 vi.mock("@/data/products", () => ({
   loadCatalog: mocks.catalog, resolveImage: (value: string) => value,
   toBanner: (value: unknown) => value, dropClosed: () => false,
-  BUILTIN_SECTIONS: [], BANNER_PLACEMENTS: [{ id: "after-drops", label: "Under Drops" }],
+  sectionAnchor: (name: string) => `section-${name.toLowerCase()}`,
+  BUILTIN_SECTIONS: [{ id: "bundles", label: "Bundles (Get the Fit)" }], BANNER_PLACEMENTS: [{ id: "after-drops", label: "Under Drops" }],
 }));
 beforeEach(() => {
   vi.clearAllMocks(); mocks.saved.clear(); mocks.saved.set("banners_json", "[]");
@@ -74,4 +75,14 @@ describe("explicit admin content saving", () => {
     await waitFor(() => expect(mocks.saved.has("section_headers_json")).toBe(true));
     expect(JSON.parse(mocks.saved.get("section_headers_json") ?? "null").singles.description).toBe("New collection");
   });
+  it("stages and saves hiding Bundles without deleting its content", async () => {
+    render(<SectionsTab />);
+    const toggle = await screen.findByRole("checkbox", { name: "Show Bundles (Get the Fit)" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(mocks.write).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(mocks.saved.get("hidden_sections_json")).toBe('["bundles"]'));
+  });
+
 });

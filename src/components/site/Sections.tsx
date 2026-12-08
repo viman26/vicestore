@@ -2,7 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cart } from "@/lib/cart";
 import { CURRENCY, DROP_ACTIVE, ORDERING_ENABLED, INSTAGRAM_URL, WHATSAPP_CHANNEL_URL } from "@/config";
-import { instaGallery, visibleDrops, customSections, sectionHeaders, useCatalogVersion, banners, resolveImage, sectionAnchor, bundles, getProduct, products, sortByCategory, onSale, finalPrice, backImage, coverColor, stockFor, type Product, type BannerPlacement, type BannerSize } from "@/data/products";
+import { instaGallery, visibleDrops, customSections, sectionHeaders, sectionHidden, useCatalogVersion, banners, resolveImage, sectionAnchor, bundles, getProduct, products, sortByCategory, onSale, finalPrice, backImage, coverColor, stockFor, type Product, type BannerPlacement, type BannerSize } from "@/data/products";
 import { DropsCarousel } from "./DropsCarousel";
 import { RatingStars } from "./RatingStars";
 import { FavoriteButton } from "./FavoriteButton";
@@ -118,7 +118,7 @@ export function CustomSections() {
   const names = [...new Set([...customSections.map((s) => s.name), ...fromProducts])];
   return (
     <>
-      {names.map((n) => {
+      {names.filter((n) => !sectionHidden(sectionAnchor(n))).map((n) => {
         const meta = customSections.find((s) => s.name === n);
         return (
         <section key={n} id={sectionAnchor(n)} className={wrap}>

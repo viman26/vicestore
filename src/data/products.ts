@@ -81,16 +81,17 @@ export const visibleDrops = () => drops.filter((d) => !d.archived);
 export type CustomSection = { name: string; showInNav: boolean; title?: string; eyebrow?: string; description?: string };
 /** Built-in homepage sections the owner can hide (store_settings.hidden_sections_json). */
 export const BUILTIN_SECTIONS = [
+  { id: "hero", label: "Top of homepage" },
   { id: "hero-drops", label: "\"View Drops\" button at the top" },
   { id: "drops", label: "Drops" },
   { id: "singles", label: "Singles" },
   { id: "custom", label: "Custom sections" },
-  { id: "bundles", label: "Get the Fit (bundles)" },
+  { id: "bundles", label: "Bundles (Get the Fit)" },
   { id: "community", label: "Community" },
   { id: "instagram", label: "Instagram gallery" },
 ] as const;
 export const hiddenSections: string[] = [];
-export const sectionHidden = (id: string) => hiddenSections.includes(id);
+export const sectionHidden = (id: string) => !settingsReady || hiddenSections.includes(id);
 export const customSections: CustomSection[] = [];
 export const sectionHeaders = parseSectionHeaders(null);
 /** Dashboard-managed top menu links (store_settings.nav_links_json). href "#anchor" = homepage section, "/path" = page, or full URL. Empty = default menu. */
@@ -156,6 +157,7 @@ export const resolveImage = (s: string) => {
 };
 
 let version = 0;
+let settingsReady = false;
 let loading: Promise<void> | null = null;
 const subs = new Set<() => void>();
 
@@ -167,17 +169,20 @@ export function loadCatalog(force = false): Promise<void> {
       supabase.from("bundles").select("*").order("sort").order("created_at"),
       storeClient.from("store_settings").select("key,value").in("key", ["drops_json", "sections_json", "section_headers_json", "banners_json", "instagram_json", "category_order_json", "hidden_sections_json", "bundle_covers_json", "nav_links_json"]),
     ]);
-    const m = Object.fromEntries((st.data ?? []).map((r) => [r.key, r.value]));
-    try { if (m["drops_json"]) drops.splice(0, drops.length, ...(JSON.parse(m["drops_json"]) as Drop[]).map((d) => ({ ...d, cover: resolveImage(d.cover) }))); } catch { /* keep samples */ }
-    try { if (m["sections_json"]) customSections.splice(0, customSections.length, ...(JSON.parse(m["sections_json"]) as CustomSection[])); } catch { /* ignore */ }
-    try { Object.assign(sectionHeaders, parseSectionHeaders(m["section_headers_json"] ? JSON.parse(m["section_headers_json"]) : null)); } catch { /* retain last valid headings */ }
-    try { if (m["banners_json"] != null) banners.splice(0, banners.length, ...(JSON.parse(m["banners_json"]) as (string | Banner)[]).map(toBanner)); } catch { /* ignore */ }
-    try { if (m["instagram_json"]) Object.assign(instaGallery, JSON.parse(m["instagram_json"])); } catch { /* ignore */ }
-    try { if (m["category_order_json"]) categoryOrder.splice(0, categoryOrder.length, ...(JSON.parse(m["category_order_json"]) as string[])); } catch { /* ignore */ }
-    try { navLinks.splice(0, navLinks.length, ...(m["nav_links_json"] ? (JSON.parse(m["nav_links_json"]) as NavLinkCfg[]) : [])); } catch { /* ignore */ }
-    try { hiddenSections.splice(0, hiddenSections.length, ...(m["hidden_sections_json"] ? (JSON.parse(m["hidden_sections_json"]) as string[]) : [])); } catch { /* ignore */ }
-    try { if (m["bundle_covers_json"]) { for (const k of Object.keys(bundleCovers)) delete bundleCovers[k]; Object.assign(bundleCovers, JSON.parse(m["bundle_covers_json"])); } } catch { /* ignore */ }
-    if (st.data?.length) { version++; subs.forEach((f) => f()); }
+    if (!st.error && st.data) {
+      const m = Object.fromEntries((st.data ?? []).map((r) => [r.key, r.value]));
+      try { if (m["drops_json"]) drops.splice(0, drops.length, ...(JSON.parse(m["drops_json"]) as Drop[]).map((d) => ({ ...d, cover: resolveImage(d.cover) }))); } catch { /* keep samples */ }
+      try { if (m["sections_json"]) customSections.splice(0, customSections.length, ...(JSON.parse(m["sections_json"]) as CustomSection[])); } catch { /* ignore */ }
+      try { Object.assign(sectionHeaders, parseSectionHeaders(m["section_headers_json"] ? JSON.parse(m["section_headers_json"]) : null)); } catch { /* retain last valid headings */ }
+      try { if (m["banners_json"] != null) banners.splice(0, banners.length, ...(JSON.parse(m["banners_json"]) as (string | Banner)[]).map(toBanner)); } catch { /* ignore */ }
+      try { if (m["instagram_json"]) Object.assign(instaGallery, JSON.parse(m["instagram_json"])); } catch { /* ignore */ }
+      try { if (m["category_order_json"]) categoryOrder.splice(0, categoryOrder.length, ...(JSON.parse(m["category_order_json"]) as string[])); } catch { /* ignore */ }
+      try { navLinks.splice(0, navLinks.length, ...(m["nav_links_json"] ? (JSON.parse(m["nav_links_json"]) as NavLinkCfg[]) : [])); } catch { /* ignore */ }
+      try { hiddenSections.splice(0, hiddenSections.length, ...(m["hidden_sections_json"] ? (JSON.parse(m["hidden_sections_json"]) as string[]) : [])); } catch { /* ignore */ }
+      try { if (m["bundle_covers_json"]) { for (const k of Object.keys(bundleCovers)) delete bundleCovers[k]; Object.assign(bundleCovers, JSON.parse(m["bundle_covers_json"])); } } catch { /* ignore */ }
+      settingsReady = true;
+    }
+    version++; subs.forEach((f) => f());
     // An empty online catalog keeps the sample products below so the shop never looks blank.
     if (pr.error || !pr.data) { version++; subs.forEach((f) => f()); return; }
     products.splice(0, products.length, ...pr.data.map((r) => ({
@@ -199,6 +204,11 @@ export function loadCatalog(force = false): Promise<void> {
 
 export function useCatalogVersion() {
   return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => version, () => 0);
+}
+
+/** Stable false SSR snapshot: never render speculative visibility defaults. */
+export function useCatalogReady() {
+  return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => settingsReady, () => false);
 }
 
 // Start fetching the live catalog as soon as the site opens in the browser.

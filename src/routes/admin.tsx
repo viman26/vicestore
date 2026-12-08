@@ -23,6 +23,7 @@ import { SuggestionsTab } from "@/components/admin/SuggestionsTab";
 import { AnalyticsTab } from "@/components/admin/AnalyticsTab";
 import { SizeGuidesTab } from "@/components/admin/SizeGuidesTab";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
+import { PriceInput } from "@/components/admin/PriceInput";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -97,8 +98,8 @@ function Login() {
   };
   return (
     <form onSubmit={submit} className="glass space-y-4 border border-border p-6">
-      <div><label className={label}>Email or code</label><input className={input} type="text" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-      <div><label className={label}>Password</label><input className={input} type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+      <div><label htmlFor="admin-email" className={label}>Email or code</label><input id="admin-email" className={input} type="text" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+      <div><label htmlFor="admin-password" className={label}>Password</label><input id="admin-password" className={input} type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
       {msg && <p className="text-sm text-primary">{msg}</p>}
       <button disabled={busy} className="btn btn-primary w-full">Sign in</button>
     </form>
@@ -130,8 +131,8 @@ function Dashboard({ email }: { email: string }) {
         </div>
       </div>
       <div className="mb-6 sm:hidden">
-        <label className={label}>Section</label>
-        <select value={tab} onChange={(e) => setTab(e.target.value as typeof tab)} className="h-12 w-full border border-border bg-background px-3 text-sm font-semibold uppercase outline-none focus:border-primary">
+        <label htmlFor="admin-tab" className={label}>Section</label>
+        <select id="admin-tab" value={tab} onChange={(e) => setTab(e.target.value as typeof tab)} className="h-12 w-full border border-border bg-background px-3 text-sm font-semibold uppercase outline-none focus:border-primary">
           {(["analytics", "orders", "receipts", "customers", "coupons", "suggestions", "hero", "products", "drops", "bundles", "sections", "navigation", "shipping", "banners", "sizes", "payment", "promo", "instagram", "inbox"] as const).map((t) => (
             <option key={t} value={t}>{t === "products" ? "Designs" : t === "inbox" ? "Messages" : t === "sizes" ? "Size guides" : t === "promo" ? "Top bar & popup" : t === "hero" ? "Top of homepage" : t.charAt(0).toUpperCase() + t.slice(1)}</option>
           ))}
@@ -143,7 +144,7 @@ function Dashboard({ email }: { email: string }) {
         ))}
       </div>
       {tab === "products" && <ProductsTab key={rk} />}
-      {tab === "bundles" && <BundlesTab key={rk} />}
+      {tab === "bundles" && <BundlesTab key={rk} onManageVisibility={() => setTab("sections")} />}
       {tab === "orders" && <OrdersTab key={rk} />}
       {tab === "analytics" && <AnalyticsTab key={rk} />}
       {tab === "drops" && <DropsTab key={rk} />}
@@ -374,18 +375,18 @@ function ProductForm({ initial, onDone }: { initial: ProductRow; onDone: () => v
         </div>
         {p.images[0] && <img src={resolveImage(p.images[0])} alt="" className="h-16 w-14 object-cover" />}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div><label className={label}>Name</label><input className={input} value={p.name} onChange={(e) => set("name", e.target.value)} /></div>
-        <div><label className={label}>Price (USD)</label><input className={input} type="number" min={0} value={p.price} onChange={(e) => set("price", Number(e.target.value))} /></div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div><label htmlFor="product-name" className={label}>Name</label><input id="product-name" className={input} value={p.name} onChange={(e) => set("name", e.target.value)} /></div>
+        <div><label className={label}>Price (USD)</label><PriceInput label="Price (USD)" className={input} value={p.price} onChange={(value) => set("price", value ?? 0)} /></div>
         <CategoryPicker value={p.category} onChange={(v) => set("category", v)} />
-        <div><label className={label}>Sale price (leave empty = no sale)</label><input className={input} type="number" min={0} value={p.sale_price ?? ""} onChange={(e) => set("sale_price", e.target.value === "" ? null : Number(e.target.value))} /></div>
+        <div><label className={label}>Sale price (leave empty = no sale)</label><PriceInput label="Sale price" className={input} value={p.sale_price} onChange={(value) => set("sale_price", value)} /></div>
         <div><label className={label}>Section</label>
           <select className={input} value={p.type.startsWith("section:") ? "section" : p.type} onChange={(e) => set("type", e.target.value === "section" ? "section:" : e.target.value)}>
             <option value="single">Singles</option><option value="drop">Drop</option><option value="section">Custom section…</option>
           </select></div>
         {p.type === "drop" && <div><label className={label}>Drop name</label><input className={input} value={p.drop_name ?? ""} onChange={(e) => set("drop_name", e.target.value)} /></div>}
         {p.type.startsWith("section:") && <div><label className={label}>Custom section name</label><input className={input} value={p.type.slice(8)} placeholder="e.g. Summer Picks" onChange={(e) => set("type", `section:${e.target.value}`)} /></div>}
-        <div><label className={label}>Badge (optional)</label><input className={input} value={p.badge ?? ""} placeholder="New" onChange={(e) => set("badge", e.target.value)} /></div>
+        <div><label htmlFor="product-badge" className={label}>Badge (optional)</label><input id="product-badge" className={input} value={p.badge ?? ""} placeholder="New" onChange={(e) => set("badge", e.target.value)} /></div>
         <div className="sm:col-span-2"><label className={label}>Available sizes</label>
           <div className="flex flex-wrap gap-2">
             {allSizes.map((sz) => (
@@ -396,7 +397,7 @@ function ProductForm({ initial, onDone }: { initial: ProductRow; onDone: () => v
           </div>
           <div className="mt-2 flex gap-2"><input className={input} value={customSize} placeholder="Custom size, e.g. 2×3 m²" onChange={(e) => setCustomSize(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustom(); } }} /><button type="button" onClick={addCustom} className="btn btn-ghost h-11 shrink-0">+ Add size</button></div>
         </div>
-        <div className="sm:col-span-2"><label className={label}>Description (shown on the product page)</label><textarea className={`${input} h-28 py-2`} value={p.description ?? ""} onChange={(e) => set("description", e.target.value)} /></div>
+        <div className="sm:col-span-2"><label htmlFor="product-description" className={label}>Description (shown on the product page)</label><textarea id="product-description" className={`${input} h-28 py-2`} value={p.description ?? ""} onChange={(e) => set("description", e.target.value)} /></div>
         <div className="sm:col-span-2"><label className={label}>Details (e.g. Material: Cotton, Area: 6 m²)</label>
           <div className="space-y-2">
             {p.details.map((d, i) => (
@@ -490,7 +491,7 @@ function ProductForm({ initial, onDone }: { initial: ProductRow; onDone: () => v
   );
 }
 
-function BundlesTab() {
+function BundlesTab({ onManageVisibility }: { onManageVisibility: () => void }) {
   const [rows, setRows] = useState<BundleRow[]>([]);
   const [prods, setProds] = useState<{ id: string; name: string; price: number }[]>([]);
   const sumOf = (ids: string[]) => ids.reduce((s, id) => s + Number(prods.find((p) => p.id === id)?.price ?? 0), 0);
@@ -540,7 +541,7 @@ function BundlesTab() {
     <div className="glass w-full max-w-2xl space-y-4 border border-border p-4 sm:p-6">
       <h2 className="font-display text-2xl font-semibold uppercase">{editing.id ? "Edit bundle" : "New bundle"}</h2>
       <div><label className={label}>Name</label><input className={input} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></div>
-      <div><label className={label}>Bundle price (USD)</label><input className={input} type="number" min={0} value={editing.price} onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })} /></div>
+      <div><label className={label}>Bundle price (USD)</label><PriceInput label="Bundle price (USD)" className={input} value={editing.price} onChange={(price) => setEditing({ ...editing, price: price ?? 0 })} /></div>
       <div>
         <label className={label}>Cover picture</label>
         <div className="flex items-center gap-3">
@@ -568,7 +569,10 @@ function BundlesTab() {
   );
   return (
     <div>
-      <button className="btn btn-primary mb-6" onClick={() => setEditing({ id: "", name: "", product_ids: [], price: 0, sort: rows.length + 1 })}>+ Add bundle</button>
+      <div className="mb-6 flex flex-wrap gap-3">
+        <button className="btn btn-primary" onClick={() => setEditing({ id: "", name: "", product_ids: [], price: 0, sort: rows.length + 1 })}>+ Add bundle</button>
+        <button className="btn btn-ghost" onClick={onManageVisibility}>Show / hide Bundles section</button>
+      </div>
       <div className="grid gap-3">
         {rows.map((b) => (
           <div key={b.id} className="glass flex flex-wrap items-center gap-3 border border-border p-4 sm:flex-nowrap">

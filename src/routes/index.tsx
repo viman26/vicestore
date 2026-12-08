@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCatalogVersion, sectionHidden as h } from "@/data/products";
+import { useCatalogVersion, useCatalogReady, loadCatalog, sectionHidden as h } from "@/data/products";
 import { Hero } from "@/components/site/Hero";
 import { DropsSection, SinglesSection, BundlesSection, CommunitySection, CustomSections, CrewBanner, InstagramSection } from "@/components/site/Sections";
 
@@ -22,20 +22,22 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const v = useCatalogVersion();
+  const ready = useCatalogReady();
+  if (!ready) return <div className="grid min-h-[60svh] place-content-center gap-4 px-5 text-center"><p role="status" className="text-sm text-muted-foreground">Loading store…</p><button className="btn btn-ghost" onClick={() => void loadCatalog(true)}>Retry loading</button></div>;
   return (
     <div className="contents">
       <Hero />
-      <CrewBanner placement="after-hero" />
+      {!h("banner-after-hero") && <CrewBanner placement="after-hero" />}
       {!h("drops") && <DropsSection />}
-      <CrewBanner placement="after-drops" />
+      {!h("banner-after-drops") && <CrewBanner placement="after-drops" />}
       {!h("singles") && <SinglesSection />}
-      <CrewBanner placement="after-singles" />
+      {!h("banner-after-singles") && <CrewBanner placement="after-singles" />}
       {!h("custom") && <CustomSections />}
-      <CrewBanner placement="after-sections" />
+      {!h("banner-after-sections") && <CrewBanner placement="after-sections" />}
       {!h("bundles") && <BundlesSection />}
-      <CrewBanner placement="after-bundles" />
+      {!h("banner-after-bundles") && <CrewBanner placement="after-bundles" />}
       {!h("community") && <CommunitySection />}
-      <CrewBanner placement="after-community" />
+      {!h("banner-after-community") && <CrewBanner placement="after-community" />}
       {!h("instagram") && <InstagramSection />}
     </div>
   );

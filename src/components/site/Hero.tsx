@@ -1,14 +1,16 @@
 import { useEffect } from "react";
-import { sectionHidden, useCatalogVersion } from "@/data/products";
+import { sectionHidden, useCatalogReady, useCatalogVersion } from "@/data/products";
 import { loadHero, useHero } from "@/data/hero";
 import { Logo } from "./Logo";
 
 export function Hero() {
   useCatalogVersion();
+  const ready = useCatalogReady();
   const h = useHero();
   useEffect(() => { void loadHero(); }, []);
   const media = h.mode !== "default" && h.url;
   const lines = (h.headline || "Street calls,\nwe answer").split("\n");
+  if (!ready || sectionHidden("hero")) return null;
   return (
     <section id="top" className="relative flex min-h-[calc(100svh-6rem)] flex-col items-center justify-center overflow-hidden px-5 text-center">
       {media ? (
@@ -39,8 +41,8 @@ export function Hero() {
       </h1>
       {h.subtext && <p className="relative mt-4 max-w-md text-sm text-muted-foreground">{h.subtext}</p>}
       <div className="relative mt-8 flex w-full max-w-md flex-row justify-center gap-3">
-        <a href="#singles" className="btn btn-primary flex-1 sm:flex-none">Shop Singles</a>
-        {!sectionHidden("hero-drops") && <a href="#drops" className="btn btn-ghost flex-1 sm:flex-none">View Drops</a>}
+        {!sectionHidden("singles") && <a href="#singles" className="btn btn-primary flex-1 sm:flex-none">Shop Singles</a>}
+        {!sectionHidden("hero-drops") && !sectionHidden("drops") && <a href="#drops" className="btn btn-ghost flex-1 sm:flex-none">View Drops</a>}
       </div>
     </section>
   );

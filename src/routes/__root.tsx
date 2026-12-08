@@ -119,7 +119,7 @@ function RootComponent() {
         {!bare && <AnnouncementBar />}
         {!bare && <PromoPopup />}
         {!bare && <Navbar />}
-        <main key={pathname} className="page-in">
+        <main key={pathname} className={pathname.startsWith("/admin") ? "form-page" : "page-in"}>
           <Outlet />
         </main>
         {!bare && <Footer />}

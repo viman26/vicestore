@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/store-client";
 import { storeClient } from "@/lib/store-client";
-import { BANNER_PLACEMENTS, dropClosed, loadCatalog, resolveImage, toBanner, type Banner, type BannerPlacement, type BannerSize, type CustomSection, type Drop, BUILTIN_SECTIONS } from "@/data/products";
+import { BANNER_PLACEMENTS, dropClosed, loadCatalog, resolveImage, sectionAnchor, toBanner, type Banner, type BannerPlacement, type BannerSize, type CustomSection, type Drop, BUILTIN_SECTIONS } from "@/data/products";
 import { parseSectionHeaders, type SectionHeaderId, type SectionHeader, type SectionHeaders } from "@/data/section-headers";
 import { uploadBannerFiles } from "@/lib/banner-upload";
 import { Button } from "@/components/ui/button";
@@ -178,14 +178,14 @@ export function SectionsTab() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">Drops, Singles and Get the Fit (bundles) are built in. Add extra homepage sections here.</p>
+      <p className="text-sm text-muted-foreground">Show or hide homepage sections, including Bundles (Get the Fit). Hidden sections also disappear from the top menu. Press Save changes to publish your choices.</p>
       <div className="glass border border-border p-4">
         <p className="nav-link mb-2">Show on homepage</p>
         <div className="grid gap-2 sm:grid-cols-2">
-          {BUILTIN_SECTIONS.map((b) => (
+          {[...BUILTIN_SECTIONS, ...BANNER_PLACEMENTS.map((b) => ({ id: `banner-${b.id}`, label: `Banner photos: ${b.label}` }))].map((b) => (
             <label key={b.id} className="flex items-center justify-between gap-3 border border-border px-3 py-2 text-sm">
               <span>{b.label}</span>
-              <span className="flex items-center gap-2 text-xs text-muted-foreground">{hidden.includes(b.id) ? "Hidden" : "Visible"}<input type="checkbox" checked={!hidden.includes(b.id)} onChange={() => toggleHidden(b.id)} /></span>
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">{hidden.includes(b.id) ? "Hidden" : "Visible"}<input aria-label={`Show ${b.label}`} type="checkbox" checked={!hidden.includes(b.id)} onChange={() => toggleHidden(b.id)} /></span>
             </label>
           ))}
         </div>
@@ -209,6 +209,7 @@ export function SectionsTab() {
         <details key={s.name} className="glass border border-border p-4">
           <summary className="flex cursor-pointer flex-wrap items-center gap-3">
             <span className="min-w-0 flex-1 basis-full break-words font-medium uppercase sm:basis-auto">{s.name} <span className="text-xs normal-case text-muted-foreground">· {rows.filter((p) => p.type === `section:${s.name}`).length} products</span></span>
+            <label className="flex items-center gap-1 text-xs"><input aria-label={`Show ${s.name} on homepage`} type="checkbox" checked={!hidden.includes(sectionAnchor(s.name))} onChange={() => toggleHidden(sectionAnchor(s.name))} /> On homepage</label>
             <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={s.showInNav} onChange={(e) => save(list.map((x, j) => (j === i ? { ...x, showInNav: e.target.checked } : x)))} /> In menu</label>
             <button type="button" className="btn btn-ghost h-8 px-2 text-[10px]" onClick={() => move(i, -1)}>↑</button>
             <button type="button" className="btn btn-ghost h-8 px-2 text-[10px]" onClick={() => move(i, 1)}>↓</button>

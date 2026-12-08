@@ -6,7 +6,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { InboxButton } from "./InboxButton";
 import { ORDERING_ENABLED } from "@/config";
 import { cart, cartCount, useCart } from "@/lib/cart";
-import { customSections, navLinks, sectionAnchor, useCatalogVersion } from "@/data/products";
+import { customSections, navLinks, sectionAnchor, sectionHidden, useCatalogReady, useCatalogVersion } from "@/data/products";
 import { supabase } from "@/lib/store-client";
 
 type NavItem = { label: string; href: string };
@@ -17,8 +17,15 @@ export const NAV_LINKS: NavItem[] = [
 ];
 const useNavLinks = (): NavItem[] => {
   useCatalogVersion();
-  if (navLinks.length) return navLinks.filter((l) => !l.hidden && l.label && l.href);
-  return [...NAV_LINKS, ...customSections.filter((s) => s.showInNav).map((s) => ({ label: s.name, href: `#${sectionAnchor(s.name)}` }))];
+  const ready = useCatalogReady();
+  if (!ready) return [];
+  const links = navLinks.length ? navLinks.filter((l) => !l.hidden && l.label && l.href) : [...NAV_LINKS, ...customSections.filter((s) => s.showInNav).map((s) => ({ label: s.name, href: `#${sectionAnchor(s.name)}` }))];
+  return links.filter((l) => {
+    const anchor = l.href.split("#")[1];
+    if (!anchor) return true;
+    const id = anchor === "fit" ? "bundles" : anchor === "top" ? "hero" : anchor;
+    return !sectionHidden(id) && !(anchor.startsWith("section-") && sectionHidden("custom"));
+  });
 };
 function NavA({ l, className, onClick }: { l: NavItem; className: string; onClick?: () => void }) {
   if (l.href.startsWith("#")) return <Link to="/" hash={l.href.slice(1)} className={className} onClick={onClick}>{l.label}</Link>;

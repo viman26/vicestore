@@ -22,3 +22,7 @@
 - Product ratings live in product_ratings (one row per user+product, RLS own-write); loaded once client-side and shared by all star widgets.
 
 - Admin payment receipts gallery (ReceiptsTab) reads receipts from orders.items (kind "receipt"); access relies on orders RLS (admin-only read), never a client check alone.
+
+- Storefront visibility waits for successful live settings, with a stable pending SSR snapshot; do not persist store settings in browser storage or render speculative navigation defaults.
+- Admin forms stay outside page-entry transforms and filtered glass layers; preserve native caret/focus and constrain mobile grid widths for reliable text editing.
+- PriceInput preserves raw decimal drafts and normalizes localized digits before publishing numeric values; clearing a field must not force zero back into the input.

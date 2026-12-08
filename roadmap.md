@@ -1,7 +1,13 @@
 # Roadmap
 
-- [ ] Fix banner upload staging, validation and persistent failure feedback
-- [ ] Add saved admin controls for Singles and Bundles headings
+- [x] Prevent hidden sections and navigation flashing on refresh for first-time visitors
+- [x] Fix mobile dashboard text focus and price entry
+- [x] Make visibility controls complete and clearly labelled, including Bundles
+- [x] Verify these changes with tests and isolated browser checks
+- [ ] Verify real-device mobile typing and live admin saves (requires owner’s phone and admin session)
+
+- [x] Fix banner upload staging, validation and persistent failure feedback (automated tests passed)
+- [x] Add saved admin controls for Singles and Bundles headings (automated tests passed)
 - [ ] Verify banner and heading changes (live admin verification requires an admin session)
 
 - [x] Confirm official social links and remove Our Story everywhere
