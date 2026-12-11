@@ -21,6 +21,7 @@ import { CustomersTab } from "@/components/admin/CustomersTab";
 import { CouponsTab } from "@/components/admin/CouponsTab";
 import { SuggestionsTab } from "@/components/admin/SuggestionsTab";
 import { AnalyticsTab } from "@/components/admin/AnalyticsTab";
+import { FaqTab } from "@/components/admin/FaqTab";
 import { SizeGuidesTab } from "@/components/admin/SizeGuidesTab";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { PriceInput } from "@/components/admin/PriceInput";
@@ -117,7 +118,7 @@ type BundleRow = { id: string; name: string; product_ids: string[]; price: numbe
 type OrderRow = { id: string; order_code: string; name: string; phone: string; governorate: string; address: string; notes: string | null; items: unknown; total: number; status: string; created_at: string };
 
 function Dashboard({ email }: { email: string }) {
-  const [tab, setTab] = useState<"analytics" | "products" | "bundles" | "orders" | "drops" | "sections" | "navigation" | "shipping" | "banners" | "instagram" | "inbox" | "customers" | "coupons" | "suggestions" | "hero" | "sizes" | "payment" | "promo" | "receipts">("orders");
+  const [tab, setTab] = useState<"analytics" | "products" | "bundles" | "orders" | "drops" | "sections" | "navigation" | "shipping" | "banners" | "instagram" | "inbox" | "customers" | "coupons" | "suggestions" | "hero" | "sizes" | "payment" | "promo" | "receipts" | "faq">("orders");
   const [rk, setRk] = useState(0);
   return (
     <div className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-8 sm:px-5 sm:py-12">
@@ -133,14 +134,14 @@ function Dashboard({ email }: { email: string }) {
       <div className="mb-6 sm:hidden">
         <label htmlFor="admin-tab" className={label}>Section</label>
         <select id="admin-tab" value={tab} onChange={(e) => setTab(e.target.value as typeof tab)} className="h-12 w-full border border-border bg-background px-3 text-sm font-semibold uppercase outline-none focus:border-primary">
-          {(["analytics", "orders", "receipts", "customers", "coupons", "suggestions", "hero", "products", "drops", "bundles", "sections", "navigation", "shipping", "banners", "sizes", "payment", "promo", "instagram", "inbox"] as const).map((t) => (
-            <option key={t} value={t}>{t === "products" ? "Designs" : t === "inbox" ? "Messages" : t === "sizes" ? "Size guides" : t === "promo" ? "Top bar & popup" : t === "hero" ? "Top of homepage" : t.charAt(0).toUpperCase() + t.slice(1)}</option>
+          {(["analytics", "orders", "receipts", "customers", "coupons", "suggestions", "hero", "products", "drops", "bundles", "sections", "navigation", "shipping", "faq", "banners", "sizes", "payment", "promo", "instagram", "inbox"] as const).map((t) => (
+            <option key={t} value={t}>{t === "faq" ? "FAQ" : t === "products" ? "Designs" : t === "inbox" ? "Messages" : t === "sizes" ? "Size guides" : t === "promo" ? "Top bar & popup" : t === "hero" ? "Top of homepage" : t.charAt(0).toUpperCase() + t.slice(1)}</option>
           ))}
         </select>
       </div>
       <div className="mb-8 hidden gap-2 overflow-x-auto border-b border-border sm:flex">
-        {(["analytics", "orders", "receipts", "customers", "coupons", "suggestions", "hero", "products", "drops", "bundles", "sections", "navigation", "shipping", "banners", "sizes", "payment", "promo", "instagram", "inbox"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`nav-link -mb-px whitespace-nowrap border-b-2 px-4 py-3 ${tab === t ? "border-primary text-foreground" : "border-transparent"}`}>{t === "products" ? "Designs" : t === "inbox" ? "Messages" : t === "sizes" ? "Size guides" : t === "promo" ? "Top bar & popup" : t === "hero" ? "Top of homepage" : t}</button>
+        {(["analytics", "orders", "receipts", "customers", "coupons", "suggestions", "hero", "products", "drops", "bundles", "sections", "navigation", "shipping", "faq", "banners", "sizes", "payment", "promo", "instagram", "inbox"] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`nav-link -mb-px whitespace-nowrap border-b-2 px-4 py-3 ${tab === t ? "border-primary text-foreground" : "border-transparent"}`}>{t === "faq" ? "FAQ" : t === "products" ? "Designs" : t === "inbox" ? "Messages" : t === "sizes" ? "Size guides" : t === "promo" ? "Top bar & popup" : t === "hero" ? "Top of homepage" : t}</button>
         ))}
       </div>
       {tab === "products" && <ProductsTab key={rk} />}
@@ -152,6 +153,7 @@ function Dashboard({ email }: { email: string }) {
       {tab === "banners" && <BannersTab key={rk} />}
       {tab === "navigation" && <NavigationTab key={rk} />}
       {tab === "shipping" && <ShippingTab key={rk} />}
+      {tab === "faq" && <FaqTab key={rk} />}
       {tab === "instagram" && <InstagramTab key={rk} />}
       {tab === "inbox" && <BroadcastTab key={rk} />}
       {tab === "coupons" && <CouponsTab key={rk} />}

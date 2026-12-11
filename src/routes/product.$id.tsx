@@ -8,7 +8,7 @@ import { PriceTag, ProductCard, SoonLock } from "@/components/site/Sections";
 import { RatingStars } from "@/components/site/RatingStars";
 import { FavoriteButton } from "@/components/site/FavoriteButton";
 import { NotFoundView } from "@/components/site/NotFoundView";
-import { guideFor, loadSizeGuides, type SizeGuide } from "@/lib/size-guides";
+import { measurementUnit, guideFor, loadSizeGuides, type SizeGuide } from "@/lib/size-guides";
 
 const price = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
 
@@ -114,7 +114,7 @@ function ProductView() {
           <div>
             <div className="mb-3 flex items-center justify-between">
               <p className="nav-link">Size</p>
-              {p.sizes.length > 1 && sizeGuide && sizeGuide.rows.length > 0 && <button onClick={() => setGuide(true)} className="nav-link underline underline-offset-4">Size guide</button>}
+              {sizeGuide && sizeGuide.rows.length > 0 && <button onClick={() => setGuide(true)} className="nav-link underline underline-offset-4">Size guide</button>}
             </div>
             <div className="flex flex-wrap gap-2">
               {p.sizes.map((s) => (
@@ -184,7 +184,7 @@ function ProductView() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-muted-foreground"><th className="py-2 pr-3">Size</th>{sizeGuide.columns.map((c) => <th key={c} className="pr-3">{c} (cm)</th>)}</tr></thead>
+                <thead><tr className="text-left text-muted-foreground"><th className="py-2 pr-3">Size</th>{sizeGuide.columns.map((c, i) => <th key={i} className="pr-3">{c} ({measurementUnit(sizeGuide, i)})</th>)}</tr></thead>
                 <tbody>{sizeGuide.rows.map((r) => <tr key={r.size} className="border-t border-border"><td className="py-2 pr-3 font-semibold">{r.size}</td>{sizeGuide.columns.map((c, i) => <td key={c} className="pr-3 tabular-nums">{r.values[i] || "—"}</td>)}</tr>)}</tbody>
               </table>
             </div>

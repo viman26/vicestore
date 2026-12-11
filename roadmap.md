@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Add optional weight in grams to admin and storefront size guides
+- [ ] Add saved FAQ management with add/edit/remove/reorder controls
+- [ ] Replace the normal call card with WhatsApp contact and verify the changes
+
 - [x] Prevent hidden sections and navigation flashing on refresh for first-time visitors
 - [x] Fix mobile dashboard text focus and price entry
 - [x] Make visibility controls complete and clearly labelled, including Bundles

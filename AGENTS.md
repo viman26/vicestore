@@ -26,3 +26,5 @@
 - Storefront visibility waits for successful live settings, with a stable pending SSR snapshot; do not persist store settings in browser storage or render speculative navigation defaults.
 - Admin forms stay outside page-entry transforms and filtered glass layers; preserve native caret/focus and constrain mobile grid widths for reliable text editing.
 - PriceInput preserves raw decimal drafts and normalizes localized digits before publishing numeric values; clearing a field must not force zero back into the input.
+- Size guides store optional per-column units alongside existing columns in size_guides_json; missing units remain cm for compatibility.
+- FAQ content uses faq_json in the original store_settings with a query-backed storefront and staged admin Save/Discard; existing store RLS governs writes without a new database.
