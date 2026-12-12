@@ -161,7 +161,7 @@ function AuthForm() {
       setBusy(true);
       const { error } = await supabase.auth.signInWithPassword({ email: id.includes("@") ? id : phoneEmail(id), password: pw });
       setBusy(false);
-      if (error) setMsg(/confirm/i.test(error.message) ? "Please confirm your email first — check your inbox." : "Wrong email/phone or password.");
+      if (error) setMsg(/confirm/i.test(error.message) ? "Please confirm your email first — check your inbox." : "Unable to sign in. Check your email/phone and password. If your account was deleted, sign up again.");
       return;
     }
     const em = email.trim().toLowerCase();
@@ -178,7 +178,7 @@ function AuthForm() {
     if (error) { setBusy(false); return setMsg(/already|registered|exists/i.test(error.message) ? "This email already has an account. Sign in instead." : error.message); }
     const session = data.session;
     if (session && data.user) {
-      await storeClient.from("profiles").upsert({ id: data.user.id, full_name: meta.full_name, phone: ph, updated_at: new Date().toISOString() }, { onConflict: "id" });
+      await storeClient.rpc("ensure_current_profile");
       void (supabase.rpc as any)("claim_orders", { tokens: [] });
     }
     setBusy(false);

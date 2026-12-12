@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Add automatic profile repair and deleted-account session checks
+- [ ] Verify account lifecycle tests and isolated browser behavior
+- [ ] Apply supabase-account-lifecycle.sql to the original store database (requires owner's SQL Editor)
+- [ ] Verify real signup, customer visibility and account deletion with the owner’s Supabase admin access
+
 - [ ] Add optional weight in grams to admin and storefront size guides
 - [ ] Add saved FAQ management with add/edit/remove/reorder controls
 - [ ] Replace the normal call card with WhatsApp contact and verify the changes

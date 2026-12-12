@@ -28,3 +28,5 @@
 - PriceInput preserves raw decimal drafts and normalizes localized digits before publishing numeric values; clearing a field must not force zero back into the input.
 - Size guides store optional per-column units alongside existing columns in size_guides_json; missing units remain cm for compatibility.
 - FAQ content uses faq_json in the original store_settings with a query-backed storefront and staged admin Save/Discard; existing store RLS governs writes without a new database.
+- Store account lifecycle uses an auth signup trigger plus an authenticated insert-only profile RPC in the original store database; avoids missing profiles without overwriting saved details or assigning roles.
+- Root session monitoring verifies Auth on startup, focus, reconnection and every 30 seconds while visible; clears deleted sessions only on authoritative failures, not network outages.
