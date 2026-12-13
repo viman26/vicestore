@@ -7,6 +7,7 @@ import { DropsCarousel } from "./DropsCarousel";
 import { RatingStars } from "./RatingStars";
 import { FavoriteButton } from "./FavoriteButton";
 import { Lock, X } from "lucide-react";
+import { sortSizes } from "@/lib/sizes";
 
 const price = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: CURRENCY, maximumFractionDigits: 0 }).format(n);
 
@@ -79,6 +80,7 @@ export function ProductCard({ p }: { p: Product }) {
           {onSale(p) && <span className="text-foreground/90 line-through opacity-90">{price(p.price)}</span>}
           <span className={`text-foreground ${onSale(p) ? "font-bold" : ""}`}>{price(finalPrice(p))}</span>
         </p>
+        <RatingStars productId={p.id} compact />
         {p.colors.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-2.5">
             {p.colors.map((c) => (
@@ -274,7 +276,7 @@ function BundleModal({ id, onClose }: { id: string; onClose: () => void }) {
               <p className="text-xs text-muted-foreground">Alone: {price(finalPrice(p))} · <Link to="/product/$id" params={{ id: p.id }} className="text-primary underline">Buy single</Link></p>
               {p.sizes.length > 1 && (
                 <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label={`Size for ${p.name}`}>
-                  {p.sizes.map((sz) => {
+                  {sortSizes(p.sizes).map((sz) => {
                     const out = stockFor(p, sz) === 0;
                     const on = picks[i] === sz;
                     return <button key={sz} type="button" disabled={out} onClick={() => setPicks((x) => ({ ...x, [i]: sz }))}

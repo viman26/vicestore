@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/store-client";
 import { storeClient } from "@/lib/store-client";
+import { parseSignupPhone, SIGNUP_PHONE_ERROR, SIGNUP_PHONE_PATTERN } from "@/lib/signup-phone";
 
 const SY_PHONE = /^09\d{8}$/;
 // Accepts 09XXXXXXXX, +9639XXXXXXXX or 009639XXXXXXXX and stores every form as 09XXXXXXXX.
@@ -167,8 +168,8 @@ function AuthForm() {
     const em = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return setMsg("Enter a valid email address.");
     if (!name.trim()) return setMsg("Enter your full name.");
-    const ph = normPhone(phone);
-    if (!SY_PHONE.test(ph)) return setMsg("Enter a Syrian mobile number, e.g. 09XXXXXXXX or +9639XXXXXXXX.");
+    const ph = parseSignupPhone(phone);
+    if (ph === null) return setMsg(SIGNUP_PHONE_ERROR);
     if (pw.length < 6) return setMsg("Password must be at least 6 characters.");
     if (pw !== pw2) return setMsg("Passwords do not match.");
     setBusy(true);
@@ -215,6 +216,7 @@ function AuthForm() {
           ))}
         </div>
         {googleBtn}
+        <p className="-mt-2 text-center text-xs text-muted-foreground">New here? Google creates your account in one tap. Already joined? You'll go straight in.</p>
         <div className="flex items-center gap-3 text-xs uppercase tracking-[.2em] text-muted-foreground"><span className="h-px flex-1 bg-border" />or continue with email<span className="h-px flex-1 bg-border" /></div>
         <div key={mode} className="auth-swap space-y-4">
         {mode === "in" ? (
@@ -222,7 +224,13 @@ function AuthForm() {
         ) : (<>
           <input className={input} required placeholder="Full name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
           <input className={input} type="email" required placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} />
-          <input className={input} type="tel" required placeholder="Phone (09… or +963 9…)" inputMode="tel" maxLength={16} value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+ ]/g, ""))} />
+          <div className="space-y-1.5">
+            <input className={input} type="tel" required aria-label="Phone number" placeholder="Phone number" autoComplete="tel" inputMode="tel" pattern={SIGNUP_PHONE_PATTERN} title={SIGNUP_PHONE_ERROR} value={phone} onChange={(e) => {
+              const value = e.target.value;
+              setPhone(value);
+              e.target.setCustomValidity(value && parseSignupPhone(value) === null ? SIGNUP_PHONE_ERROR : "");
+            }} />
+          </div>
         </>)}
         <input className={input} type="password" required minLength={6} placeholder="Password" autoComplete={mode === "in" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} />
         {mode === "up" && <input className={input} type="password" required minLength={6} placeholder="Confirm password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />}
@@ -382,6 +390,7 @@ function Profile({ session }: { session: Session }) {
       </section>
       <ChangePassword email={session.user.email ?? ""} />
       <Favorites />
+      <DeleteAccount />
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="nav-link">My orders</h2>
@@ -399,5 +408,39 @@ function Profile({ session }: { session: Session }) {
         )}
       </section>
     </div>
+  );
+}
+
+const DELETE_PHRASE = "I confirm to delete";
+function DeleteAccount() {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const run = async () => {
+    if (text.trim().toLowerCase() !== DELETE_PHRASE.toLowerCase()) return setMsg(`Type "${DELETE_PHRASE}" exactly.`);
+    setBusy(true); setMsg("");
+    const { error } = await storeClient.rpc("delete_own_account");
+    if (error) { setBusy(false); return setMsg("Couldn't delete your account. Try again later."); }
+    await supabase.auth.signOut({ scope: "local" });
+    window.location.assign("/");
+  };
+  if (!open) return (
+    <section className="flex items-center justify-between border border-border p-5">
+      <div><h2 className="nav-link">Delete account</h2><p className="text-xs text-muted-foreground">Permanently removes your account and details.</p></div>
+      <button type="button" onClick={() => setOpen(true)} className="border border-destructive px-4 py-2 text-sm font-semibold uppercase text-destructive hover:bg-destructive hover:text-destructive-foreground">Delete</button>
+    </section>
+  );
+  return (
+    <section className="space-y-3 border border-destructive p-5">
+      <h2 className="nav-link text-destructive">Delete account forever?</h2>
+      <p className="text-sm text-muted-foreground">This can't be undone. To confirm, type <b className="text-foreground">{DELETE_PHRASE}</b> below.</p>
+      <input className={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={DELETE_PHRASE} />
+      <div className="flex items-center gap-3">
+        <button type="button" disabled={busy || text.trim().toLowerCase() !== DELETE_PHRASE.toLowerCase()} onClick={run} className="bg-destructive px-5 py-2 font-semibold uppercase text-destructive-foreground disabled:opacity-50">{busy ? "…" : "Delete my account"}</button>
+        <button type="button" onClick={() => { setOpen(false); setText(""); setMsg(""); }} className="text-sm text-muted-foreground underline">Cancel</button>
+        <span className="text-sm text-destructive">{msg}</span>
+      </div>
+    </section>
   );
 }

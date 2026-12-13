@@ -63,6 +63,7 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --font-display: "Archivo", sans-serif;
   --font-sans: "Archivo", sans-serif;
+  --font-numbers: Arial, Helvetica, sans-serif;
 }
 
 
@@ -242,9 +243,12 @@ img, video, iframe, table { max-width: 100%; }
 input[type="file"] { max-width: 100%; }
 .form-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .form-page textarea, .form-page select {
   color: var(--foreground);
-  caret-color: var(--primary);
+  caret-color: var(--foreground);
+  -webkit-text-fill-color: var(--foreground);
+  -webkit-user-select: text;
   user-select: text;
   min-width: 0;
+  scroll-margin-block: 6rem;
 }
 .form-page .grid > * { min-width: 0; }
 .form-page input:focus, .form-page textarea:focus, .form-page select:focus {
@@ -252,7 +256,8 @@ input[type="file"] { max-width: 100%; }
   outline-offset: 2px;
 }
 /* Native mobile text editing stays outside filtered/animated compositing layers. */
-.form-page .glass { background: var(--background); backdrop-filter: none; }
+.form-page .glass { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.form-page .btn-ghost { -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }
 
 /* Text over homepage banner photos: always light on a soft dark wash for legibility */

@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCatalogVersion, useCatalogReady, loadCatalog, sectionHidden as h } from "@/data/products";
+import { useCatalogVersion, useCatalogReady, useCatalogItemsReady, sectionHidden as h } from "@/data/products";
 import { Hero } from "@/components/site/Hero";
+import { StorePlaceholder, CatalogPlaceholder } from "@/components/site/StorePlaceholder";
+import { imageMeta, logoShareImage, pageUrl } from "@/lib/share-images";
 import { DropsSection, SinglesSection, BundlesSection, CommunitySection, CustomSections, CrewBanner, InstagramSection } from "@/components/site/Sections";
 
 const title = "Vice — Street calls, we answer";
@@ -14,8 +16,13 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: pageUrl("/") },
+      ...imageMeta(logoShareImage),
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: pageUrl("/") }],
   }),
   component: Index,
 });
@@ -23,18 +30,20 @@ export const Route = createFileRoute("/")({
 function Index() {
   const v = useCatalogVersion();
   const ready = useCatalogReady();
-  if (!ready) return <div className="grid min-h-[60svh] place-content-center gap-4 px-5 text-center"><p role="status" className="text-sm text-muted-foreground">Loading store…</p><button className="btn btn-ghost" onClick={() => void loadCatalog(true)}>Retry loading</button></div>;
+  const itemsReady = useCatalogItemsReady();
   return (
     <div className="contents">
+      {!ready && <StorePlaceholder />}
       <Hero />
       {!h("banner-after-hero") && <CrewBanner placement="after-hero" />}
-      {!h("drops") && <DropsSection />}
+      {ready && !itemsReady && (!h("drops") || !h("singles") || !h("custom") || !h("bundles")) && <CatalogPlaceholder />}
+      {itemsReady && !h("drops") && <DropsSection />}
       {!h("banner-after-drops") && <CrewBanner placement="after-drops" />}
-      {!h("singles") && <SinglesSection />}
+      {itemsReady && !h("singles") && <SinglesSection />}
       {!h("banner-after-singles") && <CrewBanner placement="after-singles" />}
-      {!h("custom") && <CustomSections />}
+      {itemsReady && !h("custom") && <CustomSections />}
       {!h("banner-after-sections") && <CrewBanner placement="after-sections" />}
-      {!h("bundles") && <BundlesSection />}
+      {itemsReady && !h("bundles") && <BundlesSection />}
       {!h("banner-after-bundles") && <CrewBanner placement="after-bundles" />}
       {!h("community") && <CommunitySection />}
       {!h("banner-after-community") && <CrewBanner placement="after-community" />}

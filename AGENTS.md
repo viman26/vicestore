@@ -24,9 +24,16 @@
 - Admin payment receipts gallery (ReceiptsTab) reads receipts from orders.items (kind "receipt"); access relies on orders RLS (admin-only read), never a client check alone.
 
 - Storefront visibility waits for successful live settings, with a stable pending SSR snapshot; do not persist store settings in browser storage or render speculative navigation defaults.
+- Homepage loading uses a neutral branded placeholder, concurrent catalog/settings requests and a short in-memory cache refreshed on navigation/focus/reconnection; keeps visibility authoritative without a full-page spinner or persistent stale settings.
 - Admin forms stay outside page-entry transforms and filtered glass layers; preserve native caret/focus and constrain mobile grid widths for reliable text editing.
+- Shipping and FAQ text fields use native DOM drafts with input events and sync only differing external values; avoids rewriting mobile keyboard composition or caret selection while retaining staged Save/Discard.
 - PriceInput preserves raw decimal drafts and normalizes localized digits before publishing numeric values; clearing a field must not force zero back into the input.
 - Size guides store optional per-column units alongside existing columns in size_guides_json; missing units remain cm for compatibility.
 - FAQ content uses faq_json in the original store_settings with a query-backed storefront and staged admin Save/Discard; existing store RLS governs writes without a new database.
 - Store account lifecycle uses an auth signup trigger plus an authenticated insert-only profile RPC in the original store database; avoids missing profiles without overwriting saved details or assigning roles.
 - Root session monitoring verifies Auth on startup, focus, reconnection and every 30 seconds while visible; clears deleted sessions only on authoritative failures, not network outages.
+- Signup phone parsing lives in a dedicated schema-backed helper shared by validation and tests; strict input is checked before normalizing account metadata without changing checkout or legacy sign-in handling.
+- Storefront size selectors use src/lib/sizes.ts without altering saved sizes or stock; missing sizes must never be inserted.
+- Share metadata uses src/lib/share-images.ts on leaf routes with self-referencing canonical URLs; product photos come from loader data and the homepage uses the sized Vice logo.
+
+- Quantity selectors and cart writes share src/lib/quantity.ts to prevent limits drifting; numeric displays use the semantic font-numbers token.

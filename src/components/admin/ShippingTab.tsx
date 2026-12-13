@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { GOVERNORATES } from "@/lib/cart";
 import { SHIPPING_COMPANIES, loadShipping, saveShipping, type PlaceState, type ShippingCompany } from "@/data/shipping";
+import { AdminTextInput } from "@/components/admin/AdminTextField";
 
 const input = "h-10 w-full border border-border bg-background px-3 text-sm outline-none focus:border-primary";
 const STATES: { id: PlaceState; label: string }[] = [
@@ -68,9 +69,9 @@ export function ShippingTab() {
       </div>
 
       {c && (
-        <div className="glass space-y-4 border border-border p-4">
+        <div className="min-w-0 space-y-4 border border-border bg-background p-4">
           <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-0 flex-1"><label className="nav-link mb-1 block">Company name</label><input className={input} dir="auto" value={c.name} onChange={(e) => updC({ name: e.target.value })} /></div>
+            <div className="min-w-0 flex-1"><label htmlFor="shipping-company-name" className="nav-link mb-1 block">Company name</label><AdminTextInput key={c.id} id="shipping-company-name" className={input} dir="auto" value={c.name} onValueChange={(name) => updC({ name })} /></div>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.active !== false} onChange={(e) => updC({ active: e.target.checked })} /> Show at checkout</label>
             <button type="button" className="btn btn-ghost h-10 px-3 text-xs" onClick={removeCompany}>Remove company</button>
           </div>
@@ -120,7 +121,7 @@ export function ShippingTab() {
         </div>
       )}
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 bg-background/90 py-3 backdrop-blur">
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 bg-background py-3">
         <button className="btn btn-primary disabled:opacity-50" disabled={!dirty} onClick={save}>Save shipping</button>
         {dirty && <span className="text-xs text-primary">Unsaved changes</span>}
         {msg && <span className="text-sm text-primary">{msg}</span>}

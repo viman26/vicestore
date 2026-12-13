@@ -42,10 +42,10 @@ describe("FAQ management", () => {
     db.write.mockResolvedValue({ error: null });
     render(<QueryClientProvider client={new QueryClient()}><FaqTab /></QueryClientProvider>);
     await screen.findByDisplayValue("First?");
-    fireEvent.change(screen.getAllByLabelText("Question")[0]!, { target: { value: "Edited?" } });
+    fireEvent.input(screen.getAllByLabelText("Question")[0]!, { target: { value: "Edited?" } });
     fireEvent.click(screen.getByRole("button", { name: "+ Add question" }));
-    fireEvent.change(screen.getAllByLabelText("Question")[2]!, { target: { value: "Third?" } });
-    fireEvent.change(screen.getAllByLabelText("Answer")[2]!, { target: { value: "Third answer" } });
+    fireEvent.input(screen.getAllByLabelText("Question")[2]!, { target: { value: "Third?" } });
+    fireEvent.input(screen.getAllByLabelText("Answer")[2]!, { target: { value: "Third answer" } });
     fireEvent.click(screen.getByRole("button", { name: "Move question 3 up" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove question 3" }));
     expect(db.write).not.toHaveBeenCalled();
@@ -54,7 +54,7 @@ describe("FAQ management", () => {
     const row = db.write.mock.calls[0]?.[0] as { key: string; value: string };
     expect(row.key).toBe("faq_json");
     expect(JSON.parse(row.value).map((item: FaqItem) => item.q)).toEqual(["Edited?", "Third?"]);
-    fireEvent.change(screen.getAllByLabelText("Question")[0]!, { target: { value: "Unsaved?" } });
+    fireEvent.input(screen.getAllByLabelText("Question")[0]!, { target: { value: "Unsaved?" } });
     fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
     expect(screen.getAllByLabelText("Question")[0]).toHaveValue("Edited?");
     await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled());

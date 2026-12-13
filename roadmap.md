@@ -1,5 +1,14 @@
 # Roadmap
 
+- [x] Replace the full-page storefront spinner with a neutral branded shell and progressive live content
+- [x] Start catalog/settings together, reuse in-flight reads, and refresh in-memory content on navigation/focus/reconnection
+- [x] Verify delayed settings, hidden sections, fresh content and refresh behavior with tests and browser checks (60 tests passed; live and delayed-network Chromium checks passed)
+
+- [x] Verify listed-size ordering with tests and live/isolated product browser checks; bundle selectors share the same helper
+- [x] Verify homepage/logo and product sharing tags, server-rendered product metadata, and product image accessibility (actual WhatsApp preview requires publishing)
+
+- [x] Improve Shipping & FAQ mobile native typing and caret visibility; isolated light/dark mobile browser checks passed for editing, FAQ Save/Discard and shipping Save (real phone/admin session remains unverified below)
+
 - [x] Add automatic profile repair and deleted-account session checks
 - [ ] Verify account lifecycle tests and isolated browser behavior
 - [ ] Apply supabase-account-lifecycle.sql to the original store database (requires owner's SQL Editor)

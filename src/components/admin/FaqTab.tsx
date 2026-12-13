@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FAQ_KEY, loadFaq, moveFaq, saveFaq, type FaqItem } from "@/lib/faq";
+import { AdminTextInput, AdminTextArea } from "@/components/admin/AdminTextField";
 
 const input = "w-full min-w-0 border border-border bg-background px-3 py-3 text-sm outline-none focus:border-primary";
 
@@ -46,9 +47,9 @@ export function FaqTab() {
             <button className="btn btn-ghost h-9 text-destructive" aria-label={`Remove question ${i + 1}`} onClick={() => update(list.filter((row) => row.id !== item.id))}>Remove</button>
           </div></div>
           <label className="block text-xs font-semibold" htmlFor={`question-${item.id}`}>Question</label>
-          <input id={`question-${item.id}`} className={input} value={item.q} onChange={(e) => update(list.map((row) => row.id === item.id ? { ...row, q: e.target.value } : row))} />
+          <AdminTextInput id={`question-${item.id}`} className={input} dir="auto" value={item.q} onValueChange={(q) => update(list.map((row) => row.id === item.id ? { ...row, q } : row))} />
           <label className="block text-xs font-semibold" htmlFor={`answer-${item.id}`}>Answer</label>
-          <textarea id={`answer-${item.id}`} rows={4} className={input} value={item.a} onChange={(e) => update(list.map((row) => row.id === item.id ? { ...row, a: e.target.value } : row))} />
+          <AdminTextArea id={`answer-${item.id}`} rows={4} className={input} dir="auto" value={item.a} onValueChange={(a) => update(list.map((row) => row.id === item.id ? { ...row, a } : row))} />
         </div>)}
       </fieldset>
     </section>

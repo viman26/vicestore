@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Only authoritative authentication failures clear a session, never offline/5xx failures. */
-export function isInvalidStoreSession(error: { status?: number; code?: string } | null): boolean {
+export function isInvalidStoreSession(error: { status?: number | undefined; code?: string | undefined } | null): boolean {
   return !!error && (error.status === 401 || ["user_not_found", "session_not_found", "refresh_token_not_found", "refresh_token_already_used", "bad_jwt"].includes(error.code ?? ""));
 }
 

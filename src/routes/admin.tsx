@@ -121,7 +121,7 @@ function Dashboard({ email }: { email: string }) {
   const [tab, setTab] = useState<"analytics" | "products" | "bundles" | "orders" | "drops" | "sections" | "navigation" | "shipping" | "banners" | "instagram" | "inbox" | "customers" | "coupons" | "suggestions" | "hero" | "sizes" | "payment" | "promo" | "receipts" | "faq">("orders");
   const [rk, setRk] = useState(0);
   return (
-    <div className="mx-auto w-full max-w-6xl overflow-x-hidden px-4 py-8 sm:px-5 sm:py-12">
+    <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:px-5 sm:py-12">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-3xl font-semibold uppercase sm:text-4xl">Admin</h1>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
