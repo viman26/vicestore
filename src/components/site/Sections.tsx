@@ -4,7 +4,6 @@ import { cart } from "@/lib/cart";
 import { CURRENCY, DROP_ACTIVE, ORDERING_ENABLED, INSTAGRAM_URL, WHATSAPP_CHANNEL_URL } from "@/config";
 import { instaGallery, visibleDrops, customSections, sectionHeaders, sectionHidden, useCatalogVersion, banners, resolveImage, sectionAnchor, bundles, getProduct, products, sortByCategory, onSale, finalPrice, backImage, coverColor, stockFor, type Product, type BannerPlacement, type BannerSize } from "@/data/products";
 import { DropsCarousel } from "./DropsCarousel";
-import { RatingStars } from "./RatingStars";
 import { FavoriteButton } from "./FavoriteButton";
 import { Lock, X } from "lucide-react";
 import { sortSizes } from "@/lib/sizes";
@@ -80,7 +79,6 @@ export function ProductCard({ p }: { p: Product }) {
           {onSale(p) && <span className="text-foreground/90 line-through opacity-90">{price(p.price)}</span>}
           <span className={`text-foreground ${onSale(p) ? "font-bold" : ""}`}>{price(finalPrice(p))}</span>
         </p>
-        <RatingStars productId={p.id} compact />
         {p.colors.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1.5 sm:gap-2.5">
             {p.colors.map((c) => (
@@ -102,7 +100,7 @@ export function ProductCard({ p }: { p: Product }) {
 }
 
 const wrap = "mx-auto max-w-7xl px-5 py-20 md:py-28";
-const grid = "grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-5 md:gap-y-14";
+const grid = "grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-5 md:gap-y-14 lg:grid-cols-4";
 
 export function DropsSection() {
   if (!DROP_ACTIVE || visibleDrops().length === 0) return null;
@@ -117,12 +115,12 @@ export function DropsSection() {
 }
 
 /** Custom sections created from the dashboard: products whose type is "section:<Name>". */
-export function CustomSections() {
+export function CustomSections({ name }: { name?: string } = {}) {
   const fromProducts = products.filter((p) => p.type.startsWith("section:") && p.type.length > 8).map((p) => p.type.slice(8));
   const names = [...new Set([...customSections.map((s) => s.name), ...fromProducts])];
   return (
     <>
-      {names.filter((n) => !sectionHidden(sectionAnchor(n))).map((n) => {
+      {names.filter((n) => (!name || n === name) && !sectionHidden(sectionAnchor(n))).map((n) => {
         const meta = customSections.find((s) => s.name === n);
         return (
         <section key={n} id={sectionAnchor(n)} className={wrap}>
