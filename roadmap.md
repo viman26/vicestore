@@ -1,5 +1,11 @@
 # Roadmap
 
+- [x] Verify compact inline promo entry on mobile and desktop (44px unchanged height at 393/1280px)
+- [x] Diagnose live order saving: coupon_phone execute permission blocks the orders expression index; reproduce and verify repair with guest/member SQL tests
+- [x] Preserve receipt/cart and reset checkout after permission errors; isolated browser checks and 24 checkout regression tests passed
+- [ ] Apply supabase-order-permission-repair.sql in the original store database (owner SQL access required; this project's connected database is separate and empty)
+- [ ] Verify a real order after the owner applies the repair (test-order permission unanswered)
+
 - [x] Update cart Delivery branch label, blank dropdowns with trash clear buttons, and 200-character Notes limit
 - [x] Verify delivery clearing and dependent resets with tests and actual mobile-sized checkout (9 tests passed)
 

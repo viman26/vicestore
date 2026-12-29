@@ -10,6 +10,9 @@ LANGUAGE sql IMMUTABLE SET search_path = public AS $$
   FROM (SELECT regexp_replace(coalesce(raw, ''), '[^0-9]', '', 'g') AS digits) p;
 $$;
 REVOKE ALL ON FUNCTION public.coupon_phone(text) FROM public, anon, authenticated;
+-- The expression index evaluates this pure helper as the inserting customer.
+-- It only normalizes its argument; it cannot read orders or other stored data.
+GRANT EXECUTE ON FUNCTION public.coupon_phone(text) TO anon, authenticated;
 CREATE INDEX IF NOT EXISTS orders_coupon_phone_idx ON public.orders (public.coupon_phone(phone));
 CREATE INDEX IF NOT EXISTS orders_coupon_user_idx ON public.orders (user_id);
 -- Every new order's total is recomputed from the real product/bundle prices and the

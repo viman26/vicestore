@@ -22,6 +22,31 @@ BEGIN
   IF accepted <> expected_ok THEN RAISE EXCEPTION 'Incorrect outcome for %, %, expected %', code, phone, expected_ok; END IF;
 END $$;
 
+-- Run real customer roles too: owner-only tests miss expression-index privileges.
+GRANT USAGE ON SCHEMA public, auth TO anon, authenticated;
+GRANT INSERT ON public.orders TO anon, authenticated;
+SELECT set_config('test.uid', '', false);
+SET ROLE anon;
+INSERT INTO public.orders VALUES (NULL, '0955555555',
+  '[{"kind":"single","qty":1,"pieces":[{"productId":"tee"}]}]',100,'Pending');
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO public.orders VALUES (NULL, '0955555555',
+      '[{"kind":"single","qty":1,"pieces":[{"productId":"tee"}]}]',1,'Pending');
+    RAISE EXCEPTION 'Incorrect total was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE 'PRICE_MISMATCH%' THEN RAISE; END IF;
+  END;
+END $$;
+RESET ROLE;
+SELECT set_config('test.uid','11111111-1111-1111-1111-111111111111',false);
+SET ROLE authenticated;
+INSERT INTO public.orders VALUES ('11111111-1111-1111-1111-111111111111','0966666666',
+  '[{"kind":"single","qty":1,"pieces":[{"productId":"tee"}]}]',100,'Pending');
+RESET ROLE;
+SELECT set_config('test.uid', '', false);
+
 DO $$ BEGIN
   IF public.coupon_phone('+963912345678') <> '0912345678'
      OR public.coupon_phone('0912345678') <> '0912345678'

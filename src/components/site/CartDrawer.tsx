@@ -245,6 +245,8 @@ export function CartDrawer() {
     if (busy) return;
     if (!receipt) return setPayErr("Upload your payment screenshot first — orders without a receipt are not held.");
     setBusy(true);
+    setPayErr("");
+    try {
     // The database hands out the next number (#VC-101, #VC-102, ...) atomically.
     const { data: code, error: codeErr } = await (storeClient.rpc as any)("next_order_code");
     if (codeErr || typeof code !== "string") { setBusy(false); return setPayErr("Couldn't place the order, please try again."); }
@@ -274,6 +276,7 @@ export function CartDrawer() {
       const m = error.message || "";
       if (m.includes("COUPON_INVALID")) { setApplied(null); return setPayErr("That coupon can't be used on this order anymore. Remove it and try again."); }
       if (m.includes("PRICE_MISMATCH")) return setPayErr("Some prices changed. Please refresh the page and check your cart.");
+      if (error.code === "42501") return setPayErr("Checkout is temporarily unavailable. Please contact Customer Support before sending another payment. Your cart and receipt have been kept.");
       return setPayErr("Couldn't place the order, please try again.");
     }
     playDoneChime();
@@ -286,7 +289,11 @@ export function CartDrawer() {
     cart.clearAfterOrder();
     setReceipt("");
     setStep("history");
-    setBusy(false);
+    } catch {
+      setPayErr("Couldn't connect to checkout. Your cart and receipt have been kept — check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const cancelOrder = async (id: string) => {
@@ -585,17 +592,13 @@ export function CartDrawer() {
                     <button className="text-xs underline" onClick={() => { setApplied(null); setCouponMsg(""); }}>Remove</button>
                   </div>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-border">
-                    <button type="button" aria-expanded={promoOpen} onClick={() => { setPromoOpen((o) => !o); setCouponMsg(""); }} className="flex w-full items-center justify-between px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted/50">
+                  <div className="flex h-11 min-w-0 items-center rounded-lg border border-dashed border-border">
+                    {!promoOpen ? <button type="button" onClick={() => { setPromoOpen(true); setCouponMsg(""); }} className="flex h-full w-full items-center px-3 text-sm font-medium transition-colors hover:bg-muted/50">
                       <span className="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>Have a promo code?</span>
-                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${promoOpen ? "rotate-180" : ""}`}><path d="m6 9 6 6 6-6"/></svg>
-                    </button>
-                    {promoOpen && (
-                      <div className="flex gap-2 border-t border-dashed border-border p-3 animate-in fade-in slide-in-from-top-1">
-                        <input autoFocus className="field h-10 flex-1 font-mono uppercase" placeholder="Enter code" value={couponIn} onChange={(e) => setCouponIn(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") tryCoupon(); }} />
-                        <button className="btn btn-primary h-10 px-4" onClick={tryCoupon}>Apply</button>
-                      </div>
-                    )}
+                    </button> : <>
+                      <input autoFocus aria-label="Promo code" className="h-full min-w-0 flex-1 rounded-l-lg bg-transparent px-3 text-sm uppercase outline-none placeholder:normal-case focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" placeholder="Enter a code" autoComplete="off" value={couponIn} onChange={(e) => setCouponIn(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void tryCoupon(); } }} />
+                      <button type="button" className="h-full shrink-0 rounded-r-lg border-l border-border px-3 text-xs font-semibold transition-colors hover:bg-muted/50" onClick={() => { void tryCoupon(); }}>Apply</button>
+                    </>}
                   </div>
                 )}
                 {couponMsg && <p className="mt-1 text-xs text-primary">{moneyText(couponMsg)}</p>}
