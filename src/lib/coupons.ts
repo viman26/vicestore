@@ -10,7 +10,8 @@ export type Coupon = {
   minItems?: number; // cart must contain at least this many pieces
   minSpend?: number;
   categories?: string[]; // empty = all; "bundle" counts bundles
-  oncePerCustomer?: boolean; // needs sign-in
+  oncePerCustomer?: boolean; // legacy member-only setting
+  usageLimit?: "unlimited" | "members_once" | "everyone_once";
   customerIds?: number[]; // empty = everyone; set = only these signed-in customers
   audience?: "all" | "members"; // who can use it; default all (old "guests" values count as all)
 };
@@ -24,6 +25,10 @@ export function customerNumber(uid: string): number {
 }
 export const parseIds = (s: string) => [...new Set((s.match(/\d{5}/g) ?? []).map(Number))];
 
+export function couponUsage(c: Coupon): NonNullable<Coupon["usageLimit"]> {
+  return c.usageLimit ?? (c.oncePerCustomer ? "members_once" : "unlimited");
+}
+
 /** Returns { discount } or { error } in plain words. */
 export function applyCoupon(c: Coupon | undefined, ctx: CouponCtx): { discount: number; error?: undefined } | { error: string; discount?: undefined } {
   if (!c || !c.active) return { error: "This code doesn't exist." };
@@ -31,9 +36,10 @@ export function applyCoupon(c: Coupon | undefined, ctx: CouponCtx): { discount: 
   if (c.startsAt && t < new Date(c.startsAt).getTime()) return { error: "This code isn't active yet." };
   if (c.endsAt && t > new Date(c.endsAt).getTime()) return { error: "This code has expired." };
   if (c.audience === "members" && ctx.customerId == null) return { error: "Sign in to your account to use this code." };
-  if ((c.oncePerCustomer || c.customerIds?.length) && ctx.customerId == null) return { error: "Sign in to use this code." };
+  const usage = couponUsage(c);
+  if ((usage === "members_once" || c.customerIds?.length) && ctx.customerId == null) return { error: "Sign in to use this code." };
   if (c.customerIds?.length && !c.customerIds.includes(ctx.customerId!)) return { error: "This code isn't for your account." };
-  if (c.oncePerCustomer && ctx.usedCodes.map((x) => x.toUpperCase()).includes(c.code.toUpperCase())) return { error: "You already used this code." };
+  if (usage !== "unlimited" && ctx.usedCodes.map((x) => x.toUpperCase()).includes(c.code.toUpperCase())) return { error: "You already used this code." };
   const eligible = c.categories?.length ? ctx.lines.filter((l) => c.categories!.includes(l.category)) : ctx.lines;
   const items = eligible.reduce((a, l) => a + l.qty, 0);
   const base = eligible.reduce((a, l) => a + l.total, 0);

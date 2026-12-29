@@ -1,5 +1,19 @@
 # Roadmap
 
+- [x] Update cart Delivery branch label, blank dropdowns with trash clear buttons, and 200-character Notes limit
+- [x] Verify delivery clearing and dependent resets with tests and actual mobile-sized checkout (9 tests passed)
+
+- [x] Add a floating product purchase bar with current price and selections, keeping the inline button
+- [x] Verify top/bottom purchases, size prompt, selected quantity, cart/size-guide hiding, footer clearance and navigation cleanup at 320/393/679/1280px
+
+- [x] Keep the shop in place while the cart is open and restore its position on close
+- [x] Verify cart close by outside tap, close button and Escape on mobile and desktop (320/393/1280px Chromium checks passed)
+- [x] Run scroll-lock regression tests (4 passed, including simulated browser scroll reset and navigation)
+
+- [x] Display admin order and receipt amounts in the selected storefront currency, preserving USD storage
+- [x] Show My orders together by default with All/Active/History filtering and finished-status glows
+- [x] Verify these displays with isolated data, without creating or changing live orders (admin display tests and desktop/mobile browser checks passed)
+
 - [x] Replace the full-page storefront spinner with a neutral branded shell and progressive live content
 - [x] Start catalog/settings together, reuse in-flight reads, and refresh in-memory content on navigation/focus/reconnection
 - [x] Verify delayed settings, hidden sections, fresh content and refresh behavior with tests and browser checks (60 tests passed; live and delayed-network Chromium checks passed)
@@ -48,3 +62,9 @@
 - [ ] Add manual USD/SYP display controls in Admin Payment without changing USD calculations
 - [ ] Add optional selected-color info in Admin Designs and product pages
 - [ ] Verify currency switching, discounts, pending display, saved settings, and color notes without live writes
+
+- [x] Remove coupon customer-number placeholder and add individual unlimited/member-only/everyone usage controls
+- [x] Update shared checkout validation and prepare server-enforced guest coupon SQL; 19 targeted tests, isolated SQL regressions, and desktop/mobile admin checks passed
+- [ ] Apply supabase-coupon-usage.sql to the original store database (requires owner's SQL Editor)
+- [x] Confirm birthday remains optional in manual signup/profile; birthday validation tests and mobile signup picker check passed (no SQL needed)
+- [ ] Update pre-existing share-image tests for the configured domain (2 unrelated full-suite failures; no sharing code changed)

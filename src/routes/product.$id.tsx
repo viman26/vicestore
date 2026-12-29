@@ -1,9 +1,9 @@
 import { createPortal } from "react-dom";
-import { useEffect, useState } from "react";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { createFileRoute, Link, notFound, useHydrated } from "@tanstack/react-router";
 import { INSTAGRAM_URL, ORDERING_ENABLED, PHONE_NUMBER, WHATSAPP_CHANNEL_URL } from "@/config";
 import { formatMoney } from "@/lib/currency";
-import { cart } from "@/lib/cart";
+import { cart, useCart } from "@/lib/cart";
 import { quantityLimit } from "@/lib/quantity";
 import { coverColor, getProduct, imageName, loadCatalog, LOW_STOCK, onSale, products, stockFor } from "@/data/products";
 import { PriceTag, ProductCard, SoonLock } from "@/components/site/Sections";
@@ -56,6 +56,9 @@ function ProductPage() {
 
 function ProductView() {
   const { product: p } = Route.useLoaderData();
+  const hydrated = useHydrated();
+  const { open: cartOpen } = useCart();
+  const sizeChoices = useRef<HTMLDivElement>(null);
   const [img, setImg] = useState(0);
   const [color, setColor] = useState(coverColor(p.colors)?.name);
   const [size, setSize] = useState(p.sizes.length === 1 ? p.sizes[0] : "");
@@ -74,6 +77,22 @@ function ProductView() {
   const pickColor = (c: string) => { setColor(c); setImg(0); };
   const maxQty = quantityLimit(left);
   const available = p.inStock && !p.comingSoon && left !== 0;
+  const canOrder = available && ORDERING_ENABLED;
+  useEffect(() => {
+    if (!canOrder) return;
+    const previous = document.body.style.paddingBottom;
+    document.body.style.paddingBottom = "calc(112px + env(safe-area-inset-bottom, 0px))";
+    return () => { document.body.style.paddingBottom = previous; };
+  }, [canOrder]);
+  const addToCart = () => {
+    if (!size) {
+      setSizeErr(true);
+      sizeChoices.current?.focus({ preventScroll: true });
+      sizeChoices.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
+      return;
+    }
+    cart.addProduct(p, { color, size, qty });
+  };
   const soon = !!p.comingSoon;
   const related = products.filter((x) => x.id !== p.id && (x.category === p.category || x.type === p.type)).slice(0, 4);
   const colorSelector = p.colors.length > 0 && (
@@ -127,7 +146,7 @@ function ProductView() {
 
           <div className="hidden md:block">{colorSelector}</div>
 
-          <div>
+          <div ref={sizeChoices} role="group" aria-label="Choose size" tabIndex={-1} className="scroll-mt-24">
             <div className="mb-3 flex items-center justify-between">
               <p className="nav-link">Size</p>
               {sizeGuide && sizeGuide.rows.length > 0 && <button onClick={() => setGuide(true)} className="nav-link underline underline-offset-4">Size guide</button>}
@@ -137,6 +156,7 @@ function ProductView() {
                 <button key={s} onClick={() => { setSize(s); setQty((q) => Math.max(1, Math.min(q, quantityLimit(sizeLeft(s))))); }} className={`h-11 min-w-12 border px-4 text-xs font-semibold uppercase tracking-wider ${sizeLeft(s) === 0 ? "line-through opacity-50" : ""} ${s === size ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-foreground"}`}>{s}</button>
               ))}
             </div>
+            {sizeErr && !size && <p role="alert" className="mt-2 text-xs text-primary">Choose a size first.</p>}
           </div>
 
           {left != null && !soon && (
@@ -165,14 +185,9 @@ function ProductView() {
           </div>
 
           {available ? (
-            ORDERING_ENABLED ? (
-              <div>
-                <button type="button" onClick={() => { if (!size) { setSizeErr(true); return; } cart.addProduct(p, { color, size, qty }); }} className="btn btn-primary w-full">Add to cart</button>
-                {sizeErr && !size && <p className="mt-2 text-xs text-primary">Choose a size first.</p>}
-              </div>
-            ) : (
+            !ORDERING_ENABLED ? (
               <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">Order on Instagram</a>
-            )
+            ) : null
           ) : !soon ? (
             <div className="flex flex-col gap-2">
               <a href={`https://wa.me/${PHONE_NUMBER.replace(/\D/g, "")}?text=${encodeURIComponent(`Hi Vice! Will "${p.name}"${size ? ` in size ${size}` : ""} be restocked?`)}`} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-full">Ask about restock on WhatsApp</a>
@@ -189,6 +204,20 @@ function ProductView() {
           <h2 className="mb-8 font-display text-2xl font-semibold uppercase md:text-4xl">You may also like</h2>
           <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">{related.map((x) => <ProductCard key={x.id} p={x} />)}</div>
         </section>
+      )}
+
+      {hydrated && canOrder && !guide && !cartOpen && createPortal(
+        <div role="region" aria-label="Quick add to cart" className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pt-3" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom, 0px))" }}>
+          <div className="pointer-events-auto mx-auto grid max-w-xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-background p-3 shadow-xl">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold">{p.name}</p>
+              <div className="mt-1 text-sm"><PriceTag p={p} /></div>
+              <p className="mt-1 truncate text-[10px] text-muted-foreground">{[color, size || "Choose size", `Qty ${qty}`].filter(Boolean).join(" · ")}</p>
+            </div>
+            <button type="button" onClick={addToCart} className="btn btn-primary shrink-0 px-4 text-xs">Add to cart</button>
+          </div>
+        </div>,
+        document.body,
       )}
 
       {guide && sizeGuide && typeof document !== "undefined" && createPortal(

@@ -4,6 +4,8 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/store-client";
 import { storeClient } from "@/lib/store-client";
 import { parseSignupPhone, SIGNUP_PHONE_ERROR, SIGNUP_PHONE_PATTERN } from "@/lib/signup-phone";
+import { BirthdayField } from "@/components/site/BirthdayField";
+import { validBirthday } from "@/lib/birthday";
 
 const SY_PHONE = /^09\d{8}$/;
 // Accepts 09XXXXXXXX, +9639XXXXXXXX or 009639XXXXXXXX and stores every form as 09XXXXXXXX.
@@ -129,6 +131,7 @@ function AuthForm() {
   const [pw2, setPw2] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [birthday, setBirthday] = useState("");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState("");
   const [msg, setMsg] = useState("");
@@ -171,9 +174,10 @@ function AuthForm() {
     if (ph === null) return setMsg(SIGNUP_PHONE_ERROR);
     if (pw.length < 6) return setMsg("Password must be at least 6 characters.");
     if (pw !== pw2) return setMsg("Passwords do not match.");
+    if (!validBirthday(birthday)) return setMsg("Choose a valid birthday that isn't in the future.");
     setBusy(true);
     if (await phoneTaken(ph)) { setBusy(false); return setMsg("This phone number already has an account. Sign in instead."); }
-    const meta = { full_name: name.trim(), phone: ph };
+    const meta = { full_name: name.trim(), phone: ph, birthday };
     const { data, error } = await supabase.auth.signUp({ email: em, password: pw, options: { data: meta, emailRedirectTo: back() } });
     if (error) { setBusy(false); return setMsg(/already|registered|exists/i.test(error.message) ? "This email already has an account. Sign in instead." : error.message); }
     const session = data.session;
@@ -230,6 +234,7 @@ function AuthForm() {
               e.target.setCustomValidity(value && parseSignupPhone(value) === null ? SIGNUP_PHONE_ERROR : "");
             }} />
           </div>
+          <BirthdayField value={birthday} onChange={setBirthday} />
         </>)}
         <input className={input} type="password" required minLength={6} placeholder="Password" autoComplete={mode === "in" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} />
         {mode === "up" && <input className={input} type="password" required minLength={6} placeholder="Confirm password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />}
@@ -294,7 +299,7 @@ function Favorites() {
 function Profile({ session }: { session: Session }) {
   const money = useMoney();
   const uid = session.user.id;
-  const [p, setP] = useState({ full_name: "", phone: "", governorate: "", address: "", avatar_url: "" });
+  const [p, setP] = useState({ full_name: "", phone: "", governorate: "", address: "", avatar_url: "", birthday: "" });
   const [orders, setOrders] = useState<Order[]>([]);
   const [saved, setSaved] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -308,16 +313,18 @@ function Profile({ session }: { session: Session }) {
     const meta = (u?.user?.user_metadata ?? session.user.user_metadata ?? {}) as Record<string, string | undefined>;
     const pr = (prof ?? {}) as Record<string, string | null | undefined>;
     const pick = (k: string) => pr[k] || meta[k] || "";
-    setP({ full_name: pick("full_name"), phone: pick("phone"), governorate: pick("governorate"), address: pick("address"), avatar_url: pick("avatar_url") });
+    setP({ full_name: pick("full_name"), phone: pick("phone"), governorate: pick("governorate"), address: pick("address"), avatar_url: pick("avatar_url"), birthday: meta["birthday"] || "" });
     setOrders(ord ?? []);
   };
   useEffect(() => { void load(); }, [uid]);
   const save = async (next = p, quiet = false) => {
+    if (!validBirthday(next.birthday)) { setSaved("Choose a valid birthday that isn't in the future."); return; }
     const ph = next.phone ? normPhone(next.phone) : "";
     if (ph && !SY_PHONE.test(ph)) { setSaved("Phone must be 10 digits starting with 09."); return; }
     if (ph && (await phoneTaken(ph, uid))) { setSaved("This phone number is already linked to another account."); return; }
-    const clean = { full_name: next.full_name.trim(), phone: ph, governorate: next.governorate, address: next.address.trim(), avatar_url: next.avatar_url };
+    const clean = { full_name: next.full_name.trim(), phone: ph, governorate: next.governorate, address: next.address.trim(), avatar_url: next.avatar_url, birthday: next.birthday };
     const { error: metaErr } = await supabase.auth.updateUser({ data: clean });
+    if (metaErr) { setSaved("Couldn't save your details. Please try again."); return; }
     const row = { id: uid, full_name: clean.full_name || null, phone: clean.phone || null, governorate: clean.governorate || null, address: clean.address || null, updated_at: new Date().toISOString() };
     let { error } = await storeClient.from("profiles").upsert({ ...row, avatar_url: clean.avatar_url || null }, { onConflict: "id" });
     if (error) ({ error } = await storeClient.from("profiles").upsert(row, { onConflict: "id" }));
@@ -378,6 +385,7 @@ function Profile({ session }: { session: Session }) {
         <p className="text-xs text-muted-foreground">Your customer number #{customerNumber(uid)} — share it with us for personal offers.</p>
         <input className={input} placeholder="Full name" value={p.full_name} onChange={(e) => setP({ ...p, full_name: e.target.value })} />
         <input className={input} type="tel" inputMode="tel" maxLength={16} placeholder="Phone (09… or +963 9…)" value={p.phone} onChange={(e) => setP({ ...p, phone: e.target.value.replace(/[^\d+ ]/g, "") })} />
+        <BirthdayField value={p.birthday} onChange={(birthday) => setP({ ...p, birthday })} />
         <select className={input} value={p.governorate} onChange={(e) => setP({ ...p, governorate: e.target.value })}>
           <option value="">Governorate</option>
           {GOVERNORATES.map((g) => <option key={g} value={g}>{g}</option>)}

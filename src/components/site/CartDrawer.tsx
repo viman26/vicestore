@@ -4,8 +4,10 @@ import { ORDERING_ENABLED, PHONE_NUMBER } from "@/config";
 import { DEFAULT_CURRENCY, formatMoney, useMoney, useMoneyText } from "@/lib/currency";
 import { usePaymentSettings } from "@/lib/store-settings";
 import { MAX_QUANTITY } from "@/lib/quantity";
+import { lockPageScroll } from "@/lib/scroll-lock";
 import { Check, CheckCircle2, Clock, Download, HelpCircle, Loader, Receipt, Truck, UploadCloud, X, XCircle, Copy, type LucideIcon } from "lucide-react";
 import { ReceiptPrinter, type ReceiptOrder } from "@/components/site/ReceiptPrinter";
+import { changeDelivery, deliveryGovernorateName, DeliveryNotes, DeliverySelect } from "@/components/site/DeliveryControls";
 
 type PastOrder = { id: string; date: string; total: number; items: string[]; status: string; token?: string };
 const HISTORY_KEY = "vice-order-history";
@@ -14,7 +16,7 @@ const saveHistory = (h: PastOrder[]) => localStorage.setItem(HISTORY_KEY, JSON.s
 import { bundles, getProduct, loadCatalog, finalPrice, stockFor } from "@/data/products";
 import { supabase } from "@/lib/store-client";
 import { storeClient } from "@/lib/store-client";
-import { normStatus } from "@/lib/order-status";
+import { matchesOrderFilter, normStatus, orderGlowClass, type OrderFilter } from "@/lib/order-status";
 import { applyCoupon, customerNumber, type Coupon } from "@/lib/coupons";
 import { OTHER_BRANCH, activeCompanies, areasFor, openAreasFor, branchesFor, companyName, placeState, useShipping } from "@/data/shipping";
 /** The chosen area, or the only area when a governorate has just one. */
@@ -55,8 +57,7 @@ export function CartDrawer() {
   const [history, setHistory] = useState<PastOrder[]>([]);
   const [copied, setCopied] = useState("");
   const [printing, setPrinting] = useState<ReceiptOrder | null>(null);
-  // false = Active tab, true = History tab (finished orders).
-  const [showHidden, setShowHidden] = useState(false);
+  const [orderFilter, setOrderFilter] = useState<OrderFilter>("All");
   const [sentNote, setSentNote] = useState("");
   const [cancelId, setCancelId] = useState("");
   const [receipt, setReceipt] = useState("");
@@ -67,7 +68,7 @@ export function CartDrawer() {
   const [couponCtx, setCouponCtx] = useState<{ id: number | null; used: string[] }>({ id: null, used: [] });
 
   useEffect(() => {
-    const showOrders = () => { setSentNote(""); setShowHidden(false); setStep("history"); cart.open(); };
+    const showOrders = () => { setSentNote(""); setOrderFilter("All"); setStep("history"); cart.open(); };
     window.addEventListener("vice:orders", showOrders);
     return () => window.removeEventListener("vice:orders", showOrders);
   }, []);
@@ -164,8 +165,8 @@ export function CartDrawer() {
     if (!s.open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && cart.close();
     document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+    const unlock = lockPageScroll();
+    return () => { document.removeEventListener("keydown", onKey); unlock(); };
   }, [s.open]);
 
   if (!ORDERING_ENABLED) return null;
@@ -198,6 +199,12 @@ export function CartDrawer() {
 
   const update = (k: keyof Customer, v: string) => {
     const next = { ...form, [k]: v };
+    setForm(next);
+    saveCustomer(next);
+  };
+
+  const updateDelivery = (key: "company" | "governorate" | "area" | "branch", value: string) => {
+    const next = changeDelivery(form, key, value);
     setForm(next);
     saveCustomer(next);
   };
@@ -297,7 +304,7 @@ export function CartDrawer() {
     const fromDb = live[o.id];
     return fromDb === "Archived" ? "Pending" : fromDb ?? (checked ? "Missing" : o.status === "Canceled" ? "Canceled" : "Pending");
   };
-  const isFinal = (st: string) => ["Completed", "Delivered", "Declined", "Canceled", "Missing"].includes(st);
+  const shownOrders = history.filter((o) => matchesOrderFilter(statusOf(o), orderFilter));
 
   return (
     <>
@@ -314,7 +321,7 @@ export function CartDrawer() {
           ) : (
             <div className="flex items-center gap-4">
               <h2 className="font-display text-sm font-semibold uppercase tracking-[.2em]">Your cart</h2>
-              <button onClick={() => { setSentNote(""); setShowHidden(false); setStep("history"); }} className="nav-link hover:text-foreground">My orders</button>
+              <button onClick={() => { setSentNote(""); setOrderFilter("All"); setStep("history"); }} className="nav-link hover:text-foreground">My orders</button>
             </div>
           )}
           <button onClick={cart.close} aria-label="Close cart" className="icon-btn"><X size={18} strokeWidth={1.75} /></button>
@@ -370,17 +377,30 @@ export function CartDrawer() {
               ) : checkedAt ? (
                 <p className="text-[11px] text-muted-foreground">Status checked at {checkedAt}</p>
               ) : null}
-              <div className="grid grid-cols-2 border border-border text-[11px] font-semibold uppercase tracking-[.2em]">
-                <button onClick={() => setShowHidden(false)} className={`py-2 ${!showHidden ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>Active ({history.filter((o) => !isFinal(statusOf(o))).length})</button>
-                <button onClick={() => setShowHidden(true)} className={`py-2 ${showHidden ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>History ({history.filter((o) => isFinal(statusOf(o))).length})</button>
+              <div role="group" aria-label="Filter orders" className="grid grid-cols-3 gap-2">
+                  {(["All", "Active", "History"] as const).map((filter) => (
+                    <button
+                      key={filter}
+                      type="button"
+                      aria-pressed={orderFilter === filter}
+                      aria-describedby="my-orders-filter-description"
+                      onClick={() => setOrderFilter(filter)}
+                      className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 border px-2 py-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${orderFilter === filter ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground"}`}
+                    >
+                      {filter} <span className="text-[10px]">({history.filter((o) => matchesOrderFilter(statusOf(o), filter)).length})</span>
+                    </button>
+                  ))}
               </div>
-              {history.filter((o) => isFinal(statusOf(o)) === showHidden).length === 0 ? <p className="text-sm text-muted-foreground">{showHidden ? "No past orders yet. Completed, declined and canceled orders appear here." : "No active orders right now."}</p> : (
+              <p id="my-orders-filter-description" className="text-xs text-muted-foreground">
+                {orderFilter === "All" ? "All your orders, active and past." : orderFilter === "Active" ? "Active orders — orders still in progress." : "History of your orders — completed, declined and canceled."}
+              </p>
+              {shownOrders.length === 0 ? <p className="text-sm text-muted-foreground">{orderFilter === "All" ? "No orders yet." : orderFilter === "History" ? "No past orders yet. Completed, declined and canceled orders appear here." : "No active orders right now."}</p> : (
                 <ul className="space-y-3">
-                  {history.filter((o) => isFinal(statusOf(o)) === showHidden).map((o) => {
+                  {shownOrders.map((o) => {
                     const st = statusOf(o);
                     const canCancel = st === "Pending";
                     return (
-                    <li key={o.id + o.date} className="overflow-hidden rounded-xl border border-border bg-card">
+                    <li key={o.id + o.date} className={`overflow-hidden rounded-xl border border-border bg-card ${orderGlowClass(st)}`}>
                       {(() => { const c = CARD[st] ?? CARD["Pending"]!; const Ic = c.icon; return (
                       <div className="flex items-center gap-3 px-4 pt-4">
                         <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border border-current/30 ${c.tone}`}><Ic size={18} strokeWidth={1.5} /></span>
@@ -515,36 +535,33 @@ export function CartDrawer() {
               <section className="space-y-4 rounded-lg border border-border p-4">
                 <p className="nav-link">Delivery</p>
                 <Field label="Shipping company">
-                  <select className="field" value={form.company} onChange={(e) => { const n = { ...form, company: e.target.value, area: "", branch: "" }; setForm(n); saveCustomer(n); }}>
+                  <DeliverySelect label="Shipping company" value={form.company} onChange={(value) => updateDelivery("company", value)}>
                     {activeCompanies().map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
+                  </DeliverySelect>
                 </Field>
                 <Field label="Governorate" error={errors.governorate}>
-                  <select className="field" value={form.governorate} onChange={(e) => { const n = { ...form, governorate: e.target.value, area: "", branch: "" }; setForm(n); saveCustomer(n); }}>
-                    <option value="">Select…</option>
+                  <DeliverySelect label="Governorate" value={form.governorate} onChange={(value) => updateDelivery("governorate", value)}>
                     {GOVERNORATES.filter((g) => placeState(form.company, g) !== "hidden").map((g) => {
                       const off = placeState(form.company, g) === "off";
-                      return <option key={g} value={g} disabled={off} className={off ? "opacity-40" : ""}>{off ? `${g} — not available now` : g}</option>;
+                      return <option key={g} value={g} disabled={off} className={off ? "opacity-40" : ""}>{off ? `${deliveryGovernorateName(g)} — غير متوفر حالياً` : deliveryGovernorateName(g)}</option>;
                     })}
-                  </select>
+                  </DeliverySelect>
                 </Field>
                 {form.governorate && placeState(form.company, form.governorate) === "on" && areasFor(form.company, form.governorate).length > 1 && (
                   <Field label="City / area" error={errors.area}>
-                    <select className="field" dir="auto" value={form.area} onChange={(e) => { const n = { ...form, area: e.target.value, branch: "" }; setForm(n); saveCustomer(n); }}>
-                      <option value="">Select…</option>
+                    <DeliverySelect label="City / area" value={form.area} onChange={(value) => updateDelivery("area", value)}>
                       {areasFor(form.company, form.governorate).map((a) => {
                         const off = placeState(form.company, form.governorate, a) === "off";
                         return <option key={a} value={a} disabled={off} className={off ? "opacity-40" : ""}>{off ? `${a} — غير متوفر حالياً` : a}</option>;
                       })}
-                    </select>
+                    </DeliverySelect>
                   </Field>
                 )}
                 {form.governorate && areaOf(form) && (
-                  <Field label={`${companyName(form.company)} branch`} error={errors.branch}>
-                    <select className="field" dir="auto" value={form.branch} onChange={(e) => update("branch", e.target.value)}>
-                      <option value="">Select…</option>
+                  <Field label={`BRANCH (فرع ${companyName(form.company)})`} error={errors.branch}>
+                    <DeliverySelect label={`BRANCH (فرع ${companyName(form.company)})`} value={form.branch} onChange={(value) => updateDelivery("branch", value)}>
                       {branchesFor(form.company, form.governorate, areaOf(form)).map((b) => <option key={b}>{b}</option>)}
-                    </select>
+                    </DeliverySelect>
                   </Field>
                 )}
                 {form.branch === OTHER_BRANCH && (
@@ -552,7 +569,7 @@ export function CartDrawer() {
                     <textarea className="field min-h-16 py-3" dir="auto" placeholder="Branch name or any extra shipping details" value={form.shipDetails} onChange={(e) => update("shipDetails", e.target.value)} />
                   </Field>
                 )}
-                <Field label="Notes (optional)"><textarea className="field min-h-16 py-3" value={form.notes} onChange={(e) => update("notes", e.target.value)} /></Field>
+                <DeliveryNotes value={form.notes} onChange={(value) => update("notes", value)} />
               </section>
             </div>
           )}

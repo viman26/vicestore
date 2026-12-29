@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyCoupon, packTag, unpackTag, type Coupon } from "@/lib/coupons";
+import { applyCoupon, couponUsage, packTag, unpackTag, type Coupon } from "@/lib/coupons";
 
 const now = new Date("2026-10-18T12:00:00Z");
 const base: Coupon = { code: "VIP20", type: "percent", value: 20, active: true };
@@ -16,6 +16,25 @@ describe("coupons", () => {
   });
   it("category only", () => expect(applyCoupon({ ...base, categories: ["hoodie"] }, ctx).discount).toBe(40));
   it("once per customer", () => expect(applyCoupon({ ...base, oncePerCustomer: true }, { ...ctx, usedCodes: ["vip20"] }).error).toBeTruthy());
+  it("keeps legacy one-use coupons member-only", () => {
+    expect(couponUsage({ ...base, oncePerCustomer: true })).toBe("members_once");
+    expect(applyCoupon({ ...base, oncePerCustomer: true }, { ...ctx, customerId: null }).error).toBeTruthy();
+  });
+  it("allows guests for an individually selected everyone-once coupon", () => {
+    expect(applyCoupon({ ...base, usageLimit: "everyone_once" }, { ...ctx, customerId: null }).discount).toBe(60);
+    expect(applyCoupon({ ...base, usageLimit: "members_once" }, { ...ctx, customerId: null }).error).toBeTruthy();
+    expect(applyCoupon(base, { ...ctx, customerId: null, usedCodes: ["VIP20"] }).discount).toBe(60);
+  });
+  it("blocks repeat use for members and guests but not unlimited coupons", () => {
+    for (const customerId of [null, 12345]) {
+      expect(applyCoupon({ ...base, usageLimit: "everyone_once" }, { ...ctx, customerId, usedCodes: ["vip20"] }).error).toBe("You already used this code.");
+    }
+    expect(applyCoupon({ ...base, oncePerCustomer: true, usageLimit: "unlimited" }, { ...ctx, customerId: null, usedCodes: ["VIP20"] }).discount).toBe(60);
+  });
+  it("does not bypass member audience or customer restrictions for guests", () => {
+    expect(applyCoupon({ ...base, usageLimit: "everyone_once", audience: "members" }, { ...ctx, customerId: null }).error).toBeTruthy();
+    expect(applyCoupon({ ...base, usageLimit: "everyone_once", customerIds: [12345] }, { ...ctx, customerId: null }).error).toBeTruthy();
+  });
   it("locked to customer ids", () => expect(applyCoupon({ ...base, customerIds: [99999] }, ctx).error).toBeTruthy());
   it("members-only needs sign-in", () => expect(applyCoupon({ ...base, audience: "members" }, { ...ctx, customerId: null }).error).toBeTruthy());
   it("everyone coupon works for guests and members", () => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { storeClient } from "@/lib/store-client";
-import { parseIds, type Coupon } from "@/lib/coupons";
+import { couponUsage, parseIds, type Coupon } from "@/lib/coupons";
 
 const input = "h-10 w-full border border-border bg-background px-3 text-sm outline-none focus:border-primary";
 const label = "nav-link mb-1 block";
@@ -39,7 +39,7 @@ export function CouponsTab() {
     if (!code) return setMsg("Type a code first.");
     if (!(f.value > 0)) return setMsg("Discount must be more than 0.");
     if (list.some((c) => c.code === code && c.code !== editing)) return setMsg("That code already exists.");
-    const c: Coupon = { ...f, code, customerIds: parseIds(ids) };
+    const c: Coupon = { ...f, code, customerIds: parseIds(ids), usageLimit: couponUsage(f), oncePerCustomer: couponUsage(f) !== "unlimited" };
     void persist(editing ? list.map((x) => (x.code === editing ? c : x)) : [c, ...list]);
     setF(blank); setIds(""); setEditing(null);
   };
@@ -49,7 +49,7 @@ export function CouponsTab() {
     c.categories?.length ? CATS.filter(([k]) => c.categories!.includes(k)).map(([, l]) => l).join(", ") + " only" : "all products",
     c.minItems ? `${c.minItems}+ items` : "", c.minSpend ? `min spend ${c.minSpend}` : "",
     c.audience === "members" ? "signed-in only" : "",
-    c.oncePerCustomer ? "once per customer" : "",
+    couponUsage(c) === "members_once" ? "once per signed-in customer" : couponUsage(c) === "everyone_once" ? "once per customer, including guests" : "unlimited uses",
     c.customerIds?.length ? `only ${c.customerIds.map((i) => "#" + i).join(", ")}` : "",
     c.startsAt ? `from ${new Date(c.startsAt).toLocaleString()}` : "", c.endsAt ? `until ${new Date(c.endsAt).toLocaleString()}` : "",
   ].filter(Boolean).join(" · ");
@@ -69,7 +69,8 @@ export function CouponsTab() {
           <div><span className={label}>Min. spend</span><input className={input} type="number" min={0} placeholder="optional" value={f.minSpend ?? ""} onChange={(e) => set("minSpend", e.target.value ? Number(e.target.value) : undefined)} /></div>
           <div><span className={label}>Who can use it</span>
             <select className={input} value={f.audience ?? "all"} onChange={(e) => set("audience", e.target.value as Coupon["audience"])}><option value="all">Everyone (signed in + guests)</option><option value="members">Signed-in users only</option></select></div>
-          <div className="sm:col-span-2"><span className={label}>Only for customer numbers (optional)</span><input className={input} placeholder="#48213, #10422 — empty = everyone" value={ids} onChange={(e) => setIds(e.target.value)} /></div>
+          <div className="sm:col-span-2"><label className={label} htmlFor="coupon-customers">Only for customer numbers (optional)</label><input id="coupon-customers" className={input} value={ids} onChange={(e) => setIds(e.target.value)} /></div>
+          <div><label className={label} htmlFor="coupon-usage">Usage limit</label><select id="coupon-usage" className={input} value={couponUsage(f)} onChange={(e) => set("usageLimit", e.target.value as Coupon["usageLimit"])}><option value="unlimited">Unlimited uses</option><option value="members_once">Once per customer (signed in only)</option><option value="everyone_once">Once per customer (signed in + guests)</option></select></div>
         </div>
         <div>
           <span className={label}>Works on (none ticked = all products)</span>
@@ -81,7 +82,6 @@ export function CouponsTab() {
           </div>
         </div>
         <div className="flex flex-wrap gap-5 text-sm">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={!!f.oncePerCustomer} onChange={(e) => set("oncePerCustomer", e.target.checked)} /> Use once per customer (needs sign-in)</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={f.active} onChange={(e) => set("active", e.target.checked)} /> Active</label>
         </div>
         <div className="flex flex-wrap items-center gap-3">
