@@ -3,7 +3,7 @@ import { imageMeta, logoShareImage, pageUrl, shareImage } from "@/lib/share-imag
 
 describe("sharing images", () => {
   it("uses the Vice logo for the homepage", () => {
-    expect(logoShareImage).toMatch(/^https:\/\/crimson-center-mark\.lovable\.app\/.+vice-share\.jpg$/);
+    expect(logoShareImage).toMatch(/^https:\/\/vicestore\.site\/.+vice-share\.jpg$/);
   });
   it("uses the product photo in both preview tags without its display label", () => {
     expect(imageMeta("https://images.example.com/product.jpg#name=Front")).toEqual([
@@ -17,6 +17,6 @@ describe("sharing images", () => {
     expect(imageMeta("data:image/png;base64,abc")).toEqual([]);
   });
   it("points product sharing URLs at the product itself", () => {
-    expect(pageUrl("/product/hoodie-type-1")).toBe("https://crimson-center-mark.lovable.app/product/hoodie-type-1");
+    expect(pageUrl("/product/hoodie-type-1")).toBe("https://vicestore.site/product/hoodie-type-1");
   });
 });
